@@ -40,8 +40,9 @@ textarea{min-height:92px;resize:vertical}
 </style>
 <header class="top">
   <div class="t"><b id="hTit">Vistoria RAE</b><small id="hSub">OS —</small></div>
-  <button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
+  <span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
 </header>
+<div id="salvaErro" role="alert"></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:14px 14px 30px}
@@ -72,6 +73,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
     <div id="euBox" style="margin-top:12px"></div>
   </div>
   <div id="osAtalho"></div>
+  <details class="card adv" id="advBox"><summary>Dados da OS, PLS e amostra</summary>
   <div class="card">
     <h2 style="margin-bottom:12px">Ordem de serviço</h2>
     <label class="f">Número da OS<input id="osNum"></label>
@@ -107,7 +109,9 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
       <label class="f">Incluir pontos de área comum no trajeto<select id="cfgComum"><option value="1">Sim</option><option value="0">Não</option></select></label>
     </div>
     <button class="btn p full" data-act="sortear">Gerar amostra e roteiro</button>
+    <div id="sorteioInfo" class="sm mut" style="margin-top:8px"></div>
   </div>
+  </details>
 
   <div class="card">
     <h3>3. GPS, bússola e fotos</h3>
@@ -122,9 +126,12 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
   <details class="card"><summary>Base normativa usada no app</summary>
     <div class="sm" id="normas"></div>
   </details>
-  <details class="card"><summary>Dados do aparelho</summary>
-    <p class="sm mut">A vistoria fica salva neste navegador até você limpar.</p>
-    <button class="btn sm" data-act="limpar">Apagar vistoria deste aparelho</button>
+  <details class="card" id="segBox"><summary>Segurança dos dados</summary>
+    <div id="segInfo" class="sm"></div>
+    <h4 style="margin:14px 0 4px;font-size:15px">Pontos de restauração</h4>
+    <p class="sm mut" style="margin:0 0 6px">O app guarda cópias automáticas das anotações a cada poucos minutos e antes de qualquer ação que apaga ou substitui dados. As fotos ficam guardadas à parte e não são afetadas pela restauração.</p>
+    <div id="snapList"></div>
+    <button class="btn sm full" style="margin-top:14px;color:var(--bad)" data-act="limpar">Apagar vistoria deste aparelho</button>
   </details>
 </section>
 
@@ -207,7 +214,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 .prog{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin:8px 0 4px}.prog i{display:block;height:100%;background:var(--acc)}
 </style>
 <section class="view" id="v-rel">
-  <div class="card"><h2>Relatório</h2><div id="relResumo" class="sm mut" style="margin-top:6px"></div><div class="prog"><i id="relProg" style="width:0"></i></div></div>
+  <div class="card"><h2>Relatório</h2><div id="relResumo" class="sm mut" style="margin-top:6px"></div><div class="prog"><i id="relProg" style="width:0"></i></div><button class="btn full" style="margin-top:10px" data-act="fotosAbrir">Ver e organizar todas as fotos</button><div id="relGal"></div></div>
   <div class="card"><h3>Conferência antes de sair da obra</h3><ul class="chk" id="relChk"></ul></div>
   <div class="card">
     <h3>Enviar minha vistoria</h3>
@@ -246,6 +253,26 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 #visor img{max-width:100%;max-height:100%;object-fit:contain}
 #visor .vinfo{padding:8px 14px calc(14px + env(safe-area-inset-bottom));font-size:13px;line-height:1.4;color:#ddd}
 .ph img{cursor:zoom-in}
+#fotosUI{position:fixed;inset:0;z-index:34;background:var(--bg);display:none;flex-direction:column}
+#fotosUI.on{display:flex}
+#fotosUI .fh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+#fotosUI .fh b{flex:1;font-size:17px}
+#fotosUI .fb{flex:1;overflow:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}
+#fotosUI h4{margin:16px 0 6px;font-size:14px}
+.fg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fg button{padding:0;border:0;background:#ddd;aspect-ratio:1;border-radius:8px;overflow:hidden;position:relative}
+.fg img{width:100%;height:100%;object-fit:cover;display:block}
+.fg .pend{position:absolute;right:4px;top:4px;background:var(--warn);color:#000;font-size:10px;font-weight:700;border-radius:6px;padding:1px 5px}
+.galbar{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--warn) 18%,var(--card));border:1px solid var(--warn);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.galbar span{flex:1}
+.galbar.ok{background:color-mix(in srgb,var(--ok) 14%,var(--card));border-color:var(--ok)}
+#visor .vbt{display:flex;gap:8px;padding:0 14px 10px}
+#visor .vbt button{flex:1;min-height:48px;border-radius:12px;border:0;font-weight:700;font-size:15px;background:rgba(255,255,255,.16);color:#fff}
+#visor .vbt button.del{background:rgba(255,80,80,.22);color:#ff8a8a}
+#visor .vbt button.del.arm{background:#e5484d;color:#fff}
+.fotosBtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 10px;font-weight:700;font-size:13px;margin-right:6px}
+.fotosBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.fotosBtn em{font-style:normal;background:var(--warn);color:#000;border-radius:8px;padding:0 5px;font-size:11px}
 </style>
 <nav class="tabs">
   <a href="#os" data-v="os"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M8 11h8M8 15h6"/></svg>OS</a>
@@ -265,8 +292,99 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 <div class="camRow"><button class="camX" data-act="camFechar">Concluir</button><button class="disparo" data-act="camDisparo" aria-label="Tirar foto"></button><span class="lat" id="camN">0 fotos</span></div>
 <button class="camX" data-act="camNativa" style="font-size:13px;font-weight:600">Usar a câmera do celular</button></div></div>
 <div id="visor"><div class="camTop"><span class="leg" id="visLeg"></span><button class="camX" data-act="visFechar">Fechar</button></div>
-<div class="vimg"><img id="visImg" alt=""></div><div class="vinfo" id="visInfo"></div></div>
+<div class="vimg"><img id="visImg" alt=""></div><div class="vinfo" id="visInfo"></div><div class="vbt"><button data-act="visSalvar">Salvar na galeria</button><button class="del" id="visDel" data-act="visApagar">Apagar foto</button></div></div>
+<div id="fotosUI"><div class="fh"><b id="fotosTit">Fotos</b><button class="camX" style="background:var(--line);color:var(--ink)" data-act="fotosFechar">Fechar</button></div><div class="fb" id="fotosBody"></div></div>
 
+<style id="glass">
+/* ===== visual estilo iOS: fundo agrupado, cartões arredondados, barras de vidro (blur + saturação) ===== */
+:root{--bg:light-dark(#f2f2f7,#000);--card:light-dark(#ffffff,#1c1c1e);--card2:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--mut:light-dark(#6e6e73,#98989f);--line:light-dark(rgba(60,60,67,.14),rgba(84,84,88,.6));
+ --acc:light-dark(#ff7a00,#ff9f0a);--accs:light-dark(rgba(255,122,0,.12),rgba(255,159,10,.18));--ok:light-dark(#28a745,#30d158);--oks:light-dark(rgba(52,199,89,.14),rgba(48,209,88,.18));
+ --warn:light-dark(#c77700,#ffd60a);--warns:light-dark(rgba(255,204,0,.18),rgba(255,214,10,.16));--bad:light-dark(#ff3b30,#ff453a);--bads:light-dark(rgba(255,59,48,.12),rgba(255,69,58,.18));--blue:light-dark(#007aff,#0a84ff);
+ --fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--glass:light-dark(rgba(255,255,255,.62),rgba(36,36,38,.55));--glassb:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.12));
+ --sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);--r:22px}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Roboto,sans-serif;letter-spacing:-.01em;padding-bottom:calc(104px + env(safe-area-inset-bottom));
+ background:var(--bg) radial-gradient(1200px 520px at 100% -10%,light-dark(rgba(255,149,0,.10),rgba(255,149,0,.10)),transparent 60%) fixed}
+h2{font-size:28px;font-weight:700;letter-spacing:-.02em}h3{font-size:20px;font-weight:650;letter-spacing:-.015em}
+/* barra superior de vidro */
+.top{background:var(--glass);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border-bottom:.5px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.top b{font-size:17px;font-weight:650}.top small{font-size:13px}
+.pill,.fotosBtn{background:var(--fill);border:0;min-height:36px;border-radius:999px;padding:7px 12px;font-weight:600;color:var(--ink)}
+.pill i{width:8px;height:8px}
+#saveDot{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--mut);margin-right:2px;white-space:nowrap}
+#saveDot i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+#saveDot.pend i{background:var(--warn)}#saveDot.err{color:var(--bad)}#saveDot.err i{background:var(--bad)}
+main{padding:16px 16px 30px}
+/* cartões */
+.card,.map,.kpi{border:0;border-radius:var(--r);box-shadow:var(--sh);background:var(--card)}
+.card{padding:18px}
+.card>h3{margin-bottom:12px}
+details.card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:600;min-height:28px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'›';font-size:24px;line-height:1;color:var(--mut);transition:transform .2s}
+details.card[open]>summary::after{transform:rotate(90deg)}
+details.card[open]>summary{margin-bottom:12px}
+.adv .card{box-shadow:none;background:var(--card2);border-radius:16px;padding:14px;margin-bottom:10px}
+.kpi{padding:12px 14px}.kpi b{font-size:28px;font-weight:700;letter-spacing:-.02em}
+/* campos estilo Ajustes */
+input,select,textarea{border:0;background:var(--fill);border-radius:12px;padding:12px 14px;min-height:46px}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 12px) 52%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+label.f{font-size:13px;font-weight:500}
+/* botões */
+.btn{border:0;border-radius:14px;min-height:50px;background:var(--fill);color:var(--ink);font-weight:600;font-size:16px;transition:transform .12s,filter .12s}
+.btn:active{transform:scale(.97);filter:brightness(.95)}
+.btn.p{background:var(--acc);color:#fff;box-shadow:0 6px 18px light-dark(rgba(255,122,0,.28),rgba(255,159,10,.22))}
+.btn.g{background:var(--ok);color:#fff}
+.btn.sm{min-height:38px;border-radius:12px;font-size:15px}
+.tag{border-radius:999px;padding:3px 9px;font-weight:600;background:var(--fill)}
+.note{border-radius:16px;padding:13px 15px}
+.note.i{background:var(--fill)}
+/* controle segmentado */
+.seg{background:var(--fill);border:0;border-radius:11px;padding:2px;gap:2px}
+.seg button{border-radius:9px;min-height:34px;color:var(--ink)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.06)}
+.maphd{border-bottom:.5px solid var(--line)}
+/* listas agrupadas */
+.stops li{border-bottom:.5px solid var(--line);min-height:56px;padding:12px 16px}
+.stops li.u{padding-left:34px}
+.stops li.blk{background:var(--card2)}
+.stops .n{background:var(--fill);width:32px;height:32px}
+.stops li.done .n{background:var(--ok)}.stops li.cur .n{background:var(--acc)}
+.stops li::after{content:'›';color:var(--mut);font-size:22px;opacity:.6}
+.chk li,.ck li{border-color:var(--line)}
+.ck li{border-top:.5px solid var(--line)}
+/* marcar item: círculo estilo iOS */
+.ck input{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:50%;border:2px solid light-dark(#c7c7cc,#48484a);background:transparent;padding:0;min-height:0;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.ck input:checked{background:var(--ok);border-color:var(--ok)}
+.ck input:checked::after{content:'';width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ev,.slot{border:0;background:var(--card2);border-radius:18px;padding:14px}
+.res button{border:0;background:var(--card);border-radius:999px;min-height:40px;padding:6px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ph{gap:6px}.ph figure{border-radius:14px}
+.ph figcaption{background:linear-gradient(transparent,rgba(0,0,0,.65));padding:12px 8px 4px}
+.ph .x{background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:28px;height:28px;font-size:15px}
+.guide{background:var(--accs);border-radius:18px}
+.prog{height:6px;background:var(--fill)}.prog i{border-radius:99px}
+/* barra de abas flutuante de vidro */
+.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:30px;padding:6px;gap:4px;background:var(--glass);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:.5px solid var(--glassb);box-shadow:0 10px 34px rgba(0,0,0,.14),inset 0 1px 0 light-dark(rgba(255,255,255,.8),rgba(255,255,255,.08));padding-bottom:6px;max-width:520px;margin:0 auto}
+.tabs a{border-radius:24px;min-height:54px;font-size:11px;transition:background .2s,color .2s}
+.tabs a.on{background:var(--accs);color:var(--acc)}
+#toast{background:light-dark(rgba(30,30,32,.82),rgba(240,240,245,.9));color:light-dark(#fff,#000);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:999px;padding:12px 18px;bottom:calc(98px + env(safe-area-inset-bottom));box-shadow:0 8px 30px rgba(0,0,0,.2)}
+#busy{background:rgba(0,0,0,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#busy>div{background:var(--glass);color:var(--ink);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);padding:22px 26px;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;gap:12px;max-width:80vw}
+#busy>div::before{content:'';width:28px;height:28px;border-radius:50%;border:3px solid var(--fill);border-top-color:var(--acc);animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+/* câmera e visor: botões de vidro */
+.camX,.lentes button,#visor .vbt button{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(255,255,255,.16);border:.5px solid rgba(255,255,255,.22)}
+.camTop{background:linear-gradient(rgba(0,0,0,.55),transparent)}
+#visor .vbt button.del{background:rgba(255,69,58,.18);color:#ff8a80}#visor .vbt button.del.arm{background:#ff3b30;color:#fff}
+#fotosUI .fh{background:var(--glass);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border-bottom:.5px solid var(--line)}
+.fg button{border-radius:12px}
+.galbar{border:0;border-radius:16px;background:var(--warns)}.galbar.ok{background:var(--oks)}
+/* aviso de segurança dos dados */
+#salvaErro{display:none;position:sticky;top:calc(env(safe-area-inset-top) + 62px);z-index:19;margin:8px 16px 0;padding:12px 14px;border-radius:16px;background:var(--bad);color:#fff;font-weight:600;font-size:14px;box-shadow:var(--sh)}
+#salvaErro.on{display:block}
+.snap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line);font-size:14px}.snap span{flex:1}
+.passos{counter-reset:p}
+</style>
 <script>
 {
 /* ================= dados fixos: implantação (Mapa-chave, PLA arquitetônico aprovado, ESC 1:500) ================= */
@@ -355,9 +473,12 @@ async function importarKit(f){
  busy(1,'Lendo o kit da OS…');
  try{const k=JSON.parse(await f.text());if(k.tipo!=='kit-vistoria-rae')throw new Error('Este arquivo não é um kit de vistoria.');
   const novaOS=!S.os.num||S.os.num!==k.os.num;
+  if(novaOS&&S.fotos.length){const pg=pendGal().length;if(pg&&!confirm('Este kit é de outra OS e vai substituir a vistoria atual. Há '+pg+' foto(s) sem cópia na galeria. Continuar mesmo assim?'))throw new Error('Importação cancelada. Salve as fotos na galeria antes.')}
+  await pontoRestauracao(novaOS?'antes de abrir kit de outra OS':'antes de recarregar o kit',true);
   if(novaOS){await DB.clear('fotos');S=NOVO();URLS.clear();cur=null}
+  const ant=novaOS?null:{res:S.res,fotos:S.fotos,calib:S.calib,cur:S.cur,eu:S.eu,euNome:S.euNome};
   aplicarConstantes(k);await DB.put('kv','kit',k);
-  S.os={...S.os,...k.os};S.cfg={...S.cfg,...k.cfg};S.pls=k.pls;S.units=k.units;S.bev=k.bev;S.equipe=k.equipe||[];
+  S.os={...S.os,...k.os};S.cfg={...S.cfg,...k.cfg};S.pls=k.pls;S.units=k.units;S.bev=k.bev;S.equipe=k.equipe||[];if(ant)Object.assign(S,ant);
   S.route=rota();save();renderAll();toast('Kit da OS carregado. Agora escolha quem é você.');
  }catch(e){toast(e.message||'Erro ao ler o kit')}finally{busy(0)}
 }
@@ -368,8 +489,33 @@ const NOVO=()=>({v:1,os:{num:'',tit:'',data:hoje(),cid:'',rt:'',crea:'',end:''},
  cfg:{pct:30,base:'per',ordem:'AB',comum:'1',tipo:'inter'},pls:{},units:{},bev:{},res:{},fotos:[],calib:[],route:[],cur:null});
 let S=NOVO();
 let saveT,salvoLocal=null,pendente=false;
-const gravarLocal=()=>DB.put('kv','state',JSON.parse(JSON.stringify(S))).then(()=>{salvoLocal=Date.now()}).catch(()=>{salvoLocal=salvoLocal||null});
-const save=()=>{S.upd=Date.now();pendente=true;clearTimeout(saveT);saveT=setTimeout(async()=>{await gravarLocal();renderHdr();sincronizar()},250);renderHdr()};
+let salvaErro=null,falhas=0,ultSnap=0;
+const compacto=()=>({v:1,upd:S.upd,os:S.os,cfg:S.cfg,res:S.res,fotos:S.fotos,calib:S.calib,cur:S.cur,eu:S.eu,euNome:S.euNome,equipe:S.equipe,sel:Object.values(S.units).filter(u=>u.sel||u.force).map(u=>[u.id,u.sel?1:0,u.force||''])});
+function espelho(){try{localStorage.setItem('vr_espelho',JSON.stringify(compacto()))}catch(e){}}
+async function pontoRestauracao(motivo,forcar){const ag=Date.now();if(!forcar&&ag-ultSnap<5*60000)return;ultSnap=ag;
+ try{const L=(await DB.get('kv','snaps'))||[];L.unshift({t:ag,motivo:motivo||'automático',n:S.fotos.length,par:Object.keys(S.res).length,d:compacto()});while(L.length>15)L.pop();await DB.put('kv','snaps',L)}catch(e){}}
+async function gravarLocal(){
+ const js=JSON.parse(JSON.stringify(S));
+ try{await DB.put('kv','state',js);const vol=await DB.get('kv','state');if(!vol||vol.upd!==js.upd)throw new Error('a conferência da gravação falhou');
+  salvoLocal=Date.now();falhas=0;if(salvaErro){salvaErro=null;mostraErro()}}
+ catch(e){falhas++;salvaErro=(e&&e.message)||'erro desconhecido';mostraErro();setTimeout(()=>{if(S.upd>(salvoLocal||0))gravarLocal()},3000)}
+ espelho();pontoRestauracao();renderSave()}
+function mostraErro(){const el=$('#salvaErro');if(!el)return;el.classList.toggle('on',!!salvaErro);el.textContent=salvaErro?'Não consegui salvar no celular ('+salvaErro+'). Não feche o app; tentando de novo… Se continuar, libere espaço no aparelho e toque em Relatório › Gerar pacote para guardar uma cópia.':''}
+function renderSave(){const d=$('#saveDot');if(!d)return;const p=pendente&&S.upd>(salvoLocal||0);d.className=salvaErro?'err':p?'pend':'';d.querySelector('span').textContent=salvaErro?'Erro ao salvar':'';d.title=salvaErro?'Erro ao salvar':p?'Salvando…':'Tudo salvo neste celular'}
+async function pedirPersistencia(){try{if(navigator.storage&&navigator.storage.persist){const ja=await navigator.storage.persisted();return ja||await navigator.storage.persist()}}catch(e){}return false}
+async function renderSeg(){const el=$('#segInfo');if(!el)return;let per=false,est=null;try{per=navigator.storage&&await navigator.storage.persisted()}catch(e){}try{est=navigator.storage&&await navigator.storage.estimate()}catch(e){}
+ const pg=pendGal().length;
+ el.innerHTML='<div class="row" style="margin-bottom:6px"><span class="tag '+(per?'ok':'warn')+'">'+(per?'Armazenamento protegido':'Armazenamento comum')+'</span><span class="tag ok">Salvo e conferido a cada ação</span><span class="tag '+(pg?'warn':'ok')+'">'+(pg?pg+' foto(s) sem cópia na galeria':'Fotos com cópia na galeria')+'</span></div>'+
+  (est&&est.quota?'<div class="mut">Espaço usado pelo app: '+(est.usage/1048576).toFixed(1)+' MB de '+(est.quota/1073741824).toFixed(1)+' GB disponíveis.</div>':'')+
+  (per?'':'<div class="mut" style="margin-top:4px">No iPhone, abrir o app pelo ícone da Tela de Início mantém os dados protegidos.</div>');
+ const L=(await DB.get('kv','snaps').catch(()=>null))||[];
+ $('#snapList').innerHTML=L.length?L.map((x,i)=>'<div class="snap"><span><b>'+esc(fmtDT(x.t))+'</b><br><small class="mut">'+esc(x.motivo)+' · '+x.par+' paradas anotadas · '+x.n+' fotos</small></span><button class="btn sm" data-act="restaurar" data-i="'+i+'">Restaurar</button></div>').join(''):'<p class="sm mut">Ainda não há pontos de restauração.</p>'}
+async function restaurar(i){const L=(await DB.get('kv','snaps'))||[];const x=L[i];if(!x)return;await pontoRestauracao('antes de restaurar',true);aplicarCompacto(x.d);save();renderAll();toast('Restaurado para '+fmtDT(x.t))}
+function aplicarCompacto(d){Object.assign(S,{os:d.os,cfg:d.cfg,res:d.res||{},calib:d.calib||[],cur:d.cur,eu:d.eu,euNome:d.euNome,equipe:d.equipe||S.equipe});
+ const ids=new Set(S.fotos.map(f=>f.id));S.fotos=(d.fotos||[]).concat(S.fotos.filter(f=>!(d.fotos||[]).some(g=>g.id===f.id)));
+ if(d.sel&&Object.keys(S.units).length){Object.values(S.units).forEach(u=>{u.sel=false;u.force=''});d.sel.forEach(([id,sl,fc])=>{if(S.units[id]){S.units[id].sel=!!sl;S.units[id].force=fc}})}
+ S.route=rota();cur=S.route.find(x=>x.id===S.cur)||null}
+const save=()=>{S.upd=Date.now();pendente=true;clearTimeout(saveT);saveT=setTimeout(async()=>{await gravarLocal();renderHdr();sincronizar()},250);renderHdr();renderSave()};
 const salvarJa=()=>{clearTimeout(saveT);if(pendente||S.upd&&S.upd>(salvoLocal||0)){gravarLocal();sincronizar()}};
 addEventListener('pagehide',salvarJa);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarJa();else{sincronizar();enviarFotosPendentes()}});
 addEventListener('online',()=>{sincronizar();enviarFotosPendentes()});
@@ -454,20 +600,34 @@ async function lerArquivoPLS(fs){
 
 /* ================= amostragem ================= */
 const evElig=u=>u.ev.filter(e=>S.cfg.base==='all'||e.per);
-function amostrar(){
- for(const mk of [...new Set(Object.values(S.units).map(u=>u.mod))]){
-  const us=Object.values(S.units).filter(u=>u.mod===mk);if(!us.length)continue;
+/* amostra ALEATÓRIA por módulo, no percentual definido: sorteio com semente registrada (auditável e igual nos dois celulares).
+   1) garante que cada tipo de evento do período apareça ao menos uma vez (unidade sorteada entre as que têm o evento);
+   2) completa o percentual com sorteio puro;
+   3) evita unidades vizinhas (mesmo andar lado a lado ou mesma prumada em andares seguidos), para não virar sequência.
+   A ordem de visita é definida depois, pelo roteiro. */
+const rngSeed=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const embaralhar=(arr,rnd)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const vizinhas=(u,v)=>u.c===v.c&&u.bl===v.bl&&((u.pav===v.pav&&Math.abs(+u.un%100-+v.un%100)===1)||(+u.un%100===+v.un%100&&Math.abs(u.pav-v.pav)===1));
+function amostrar(novo){
+ if(novo||!S.cfg.seed){let x=0;try{x=crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){x=Math.floor(Math.random()*4294967296)}S.cfg.seed=x;S.cfg.sorteio=new Date().toISOString()}
+ const rnd=rngSeed(S.cfg.seed);
+ for(const mk of [...new Set(Object.values(S.units).map(u=>u.mod))].sort()){
+  const us=Object.values(S.units).filter(u=>u.mod===mk).sort((a,b)=>a.id<b.id?-1:1);if(!us.length)continue;
   const elig=S.cfg.tipo==='final'?us:us.filter(u=>evElig(u).length);const n=Math.ceil(elig.length*S.cfg.pct/100);
   us.forEach(u=>u.sel=false);
-  const ch=[],evC=new Map(),blC=new Map(),flC=new Set();
-  const add=u=>{u.sel=true;ch.push(u);for(const e of evElig(u))evC.set(e.n,(evC.get(e.n)||0)+1);blC.set(u.c+u.bl,(blC.get(u.c+u.bl)||0)+1);flC.add(u.c+u.bl+'|'+u.pav)};
+  const ch=[],cob=new Set();
+  const add=u=>{u.sel=true;ch.push(u);for(const e of evElig(u))cob.add(e.n)};
+  const livre=u=>!ch.some(v=>vizinhas(u,v));
   elig.filter(u=>u.force==='in').forEach(add);
-  const pool=elig.filter(u=>!u.sel&&u.force!=='out');
-  const nbl=new Set(elig.map(u=>u.c+u.bl)).size||1,share=n/nbl;
-  while(ch.length<n&&pool.length){let best=0,bs=-1e9;
-   pool.forEach((u,i)=>{let s=0;if(S.cfg.tipo==='final'){s=hash(S.os.num+S.os.data+u.id);if(s>bs){bs=s;best=i}return}for(const e of evElig(u)){const k=evC.get(e.n)||0;s+=k===0?3:1/(1+k)}
-    s+=blC.get(u.c+u.bl)?0:2.5;s-=Math.max(0,(blC.get(u.c+u.bl)||0)+1-share)*1.6;s+=flC.has(u.c+u.bl+'|'+u.pav)?0:1.2;s+=hash(S.os.num+u.id)*.5;if(s>bs){bs=s;best=i}});
-   add(pool.splice(best,1)[0])}
+  let pool=embaralhar(elig.filter(u=>!u.sel&&u.force!=='out'),rnd);
+  const tira=u=>{pool=pool.filter(x=>x!==u)};
+  if(S.cfg.tipo!=='final'){
+   const tipos=embaralhar([...new Set(elig.flatMap(u=>evElig(u).map(e=>e.n)))].sort(),rnd);
+   for(const tp of tipos){if(ch.length>=n)break;if(cob.has(tp))continue;
+    const cand=pool.filter(u=>evElig(u).some(e=>e.n===tp));const u=cand.find(livre)||cand[0];if(u){add(u);tira(u)}}
+  }
+  for(const u of pool.slice()){if(ch.length>=n)break;if(livre(u)){add(u);tira(u)}}
+  for(const u of pool.slice()){if(ch.length>=n)break;add(u);tira(u)}
  }
  S.route=rota();
 }
@@ -610,16 +770,60 @@ async function abrirImg(file){
  const k=Math.min(1,lim/Math.max(img.naturalWidth,img.naturalHeight));
  return {src:img,w:img.naturalWidth,h:img.naturalHeight,k,fim:()=>URL.revokeObjectURL(url)};
 }
+/* grava GPS, data/hora e legenda dentro do JPEG, para a galeria do celular mostrar o local e a descrição */
+function exifBytes(m){
+ const enc=new TextEncoder();const ents={ifd0:[],exif:[],gps:[]};
+ const asc=(t,s)=>({t,ty:2,v:[...enc.encode(s),0]});
+ const rat=(t,arr)=>({t,ty:5,r:arr});
+ const d=new Date(m.dtOrig?Date.parse(m.dtOrig.slice(0,19)):m.ts);const dt=d.getFullYear()+':'+pad2(d.getMonth()+1)+':'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());
+ const off=-d.getTimezoneOffset(),os=(off<0?'-':'+')+pad2(Math.floor(Math.abs(off)/60))+':'+pad2(Math.abs(off)%60);
+ const leg=(m.leg||'')+(m.cid?' — '+cidCurta(m.cid):'')+' — OS '+(S.os.num||'');
+ ents.ifd0.push(asc(0x010E,leg),{t:0x0112,ty:3,v:[1]},asc(0x0131,'Vistoria RAE'),asc(0x0132,dt));
+ ents.exif.push(asc(0x9003,dt),asc(0x9004,dt),asc(0x9011,os));
+ if(m.lat!=null){const dms3=v=>{v=Math.abs(v);const g=Math.floor(v),mi=Math.floor((v-g)*60),se=((v-g)*60-mi)*60;return [[g,1],[mi,1],[Math.round(se*10000),10000]]};
+  ents.gps.push({t:0,ty:1,v:[2,3,0,0]},asc(1,m.lat<0?'S':'N'),rat(2,dms3(m.lat)),asc(3,m.lon<0?'W':'E'),rat(4,dms3(m.lon)));
+  if(m.alt!=null){ents.gps.push({t:5,ty:1,v:[m.alt<0?1:0]},rat(6,[[Math.round(Math.abs(m.alt)*100),100]]))}
+  if(m.head!=null){ents.gps.push(asc(16,'T'),rat(17,[[Math.round(m.head*100),100]]))}
+  if(m.acc!=null)ents.gps.push(rat(31,[[Math.round(m.acc*100),100]]));
+  const u=new Date(m.ts);ents.gps.push(rat(7,[[u.getUTCHours(),1],[u.getUTCMinutes(),1],[u.getUTCSeconds(),1]]),asc(29,u.getUTCFullYear()+':'+pad2(u.getUTCMonth()+1)+':'+pad2(u.getUTCDate())))}
+ ents.ifd0.push({t:0x8769,ty:4,ptr:'exif'});if(ents.gps.length)ents.ifd0.push({t:0x8825,ty:4,ptr:'gps'});
+ const sz={1:1,2:1,3:2,4:4,5:8,7:1};
+ const order=['ifd0','exif'].concat(ents.gps.length?['gps']:[]);
+ const len=e=>e.r?e.r.length:e.v?e.v.length:1;
+ const ifdSize=k=>2+ents[k].length*12+4;const dataSize=k=>ents[k].reduce((a,e)=>{const n=sz[e.ty]*len(e);return a+(n>4?n+(n&1):0)},0);
+ const start={};let p=8;for(const k of order){ents[k].sort((a,b)=>a.t-b.t);start[k]=p;p+=ifdSize(k)+dataSize(k)}
+ const buf=new ArrayBuffer(p),dv=new DataView(buf),u8=new Uint8Array(buf);
+ dv.setUint16(0,0x4949);dv.setUint16(2,42,true);dv.setUint32(4,8,true);
+ for(const k of order){let q=start[k],dpos=q+ifdSize(k);dv.setUint16(q,ents[k].length,true);q+=2;
+  for(const e of ents[k]){dv.setUint16(q,e.t,true);dv.setUint16(q+2,e.ty,true);const n=len(e);dv.setUint32(q+4,n,true);
+   if(e.ptr){dv.setUint32(q+8,start[e.ptr],true)}
+   else{const bytes=sz[e.ty]*n;let w=bytes>4?dpos:q+8;if(bytes>4){dv.setUint32(q+8,dpos,true);dpos+=bytes+(bytes&1)}
+    if(e.r){for(const[a,b]of e.r){dv.setUint32(w,a,true);dv.setUint32(w+4,b,true);w+=8}}
+    else if(e.ty===3){for(const x of e.v){dv.setUint16(w,x,true);w+=2}}
+    else if(e.ty===4){for(const x of e.v){dv.setUint32(w,x,true);w+=4}}
+    else{for(const x of e.v)u8[w++]=x}}
+   q+=12}
+  dv.setUint32(q,0,true)}
+ return u8}
+function xmpBytes(m){const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const leg=e((m.leg||'')+(m.cid?' — '+cidCurta(m.cid):''));
+ const x='<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">'+leg+'</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="x-default">'+leg+'</rdf:li></rdf:Alt></dc:description><photoshop:Headline>'+leg+'</photoshop:Headline><photoshop:City>'+e(cidCurta(m.cid))+'</photoshop:City></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+ return new TextEncoder().encode(x)}
+async function comExif(blob,m){const src=new Uint8Array(await blob.arrayBuffer());if(src[0]!==0xFF||src[1]!==0xD8)return blob;
+ const seg=(hdr,body)=>{const L=2+hdr.length+body.length;const o=new Uint8Array(4+hdr.length+body.length);o[0]=0xFF;o[1]=0xE1;o[2]=L>>8;o[3]=L&255;o.set(hdr,4);o.set(body,4+hdr.length);return o};
+ const ex=seg(new Uint8Array([0x45,0x78,0x69,0x66,0,0]),exifBytes(m));
+ const xh=new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0');const xb=xmpBytes(m);const xp=xh.length+xb.length+2<65535?seg(xh,xb):new Uint8Array(0);
+ return new Blob([src.slice(0,2),ex,xp,src.slice(2)],{type:'image/jpeg'})}
 async function carimbar(file,m){
  const I=await abrirImg(file);
  try{const W=Math.round(I.w*I.k),H=Math.round(I.h*I.k);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(I.src,0,0,W,H);
   const fs=Math.max(18,Math.round(Math.max(W,H)/36)),lh=Math.round(fs*1.22),mg=Math.round(fs*1.05);
-  const L=[];if(m.lat!=null)L.push(dmsC(m.lat,'N','S')+', '+dmsC(m.lon,'E','W'));const c=cidCurta(m.cid);if(c)L.push(c);
+  const L=[];if(m.lat!=null)L.push(dmsC(m.lat,'N','S')+', '+dmsC(m.lon,'E','W'));const c=cidCurta(m.cid);if(c)L.push(c);if(m.leg)L.push(m.leg);
   x.font='400 '+fs+'px "Helvetica Neue",Helvetica,Arial,sans-serif';x.textAlign='right';x.textBaseline='top';x.fillStyle='#fff';
   x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=Math.round(fs*.18);x.shadowOffsetX=1;x.shadowOffsetY=1;
-  L.forEach((t,i)=>x.fillText(t,W-mg,mg+i*lh));
-  return await new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(new Error('falha ao gerar a imagem')),'image/jpeg',0.9));
+  L.forEach((t,i)=>{let q=t;const fz=i<2?fs:Math.round(fs*.82);x.font='400 '+fz+'px "Helvetica Neue",Helvetica,Arial,sans-serif';while(x.measureText(q).width>W-2*mg&&q.length>8)q=q.slice(0,-2);x.fillText(q,W-mg,mg+i*lh)});
+  const jb=await new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(new Error('falha ao gerar a imagem')),'image/jpeg',0.9));
+  try{return await comExif(jb,m)}catch(e){return jb}
  }finally{I.fim()}
 }
 async function receberFotos(files,viaApp){
@@ -635,14 +839,15 @@ async function receberFotos(files,viaApp){
     lat:p?p.lat:null,lon:p?p.lon:null,acc:p&&p.acc!=null?p.acc:null,alt:p?p.alt:null,head:p&&p.head!=null?p.head:null,n:p?p.n:0,src:p?p.src:'sem',cid:cid.c,cidSrc:cid.src,origem:gal?'fototeca':viaApp?'camera_do_app':'camera_app'};
    if(!viaApp)busy(1,'Carimbando e salvando…');const b=await carimbar(f,m);
    const A=await capAssets();
-   await DB.put('fotos',m.id,b);
+   await DB.put('fotos',m.id,b);BLOBS.set(m.id,b);if(viaApp)CAM.lote.push(m);
    if(A&&navigator.onLine!==false){try{const up=await A.upload(b);m.asset=up.id;m.url=up.url}catch(e){m.asset=null}}
 
    S.fotos.push(m);ok++;
   }
   save();if(!viaApp)renderParada();
   if(viaApp){CAM.n+=ok;$('#camN').textContent=CAM.n+(CAM.n===1?' foto':' fotos');if(semGps)toast('Foto salva sem coordenadas: GPS ainda não respondeu.');return}
-  toast(semGps?(semGps+' foto(s) sem coordenadas no arquivo. Veja a dica em OS › Fotos e localização.'):(ok+' foto(s) com GPS da câmera'));
+  atualizaGal();if(gal){S.fotos.slice(-ok).forEach(f=>f.gal=f.gal||'fototeca');save();atualizaGal()}
+  toast(semGps?(semGps+' foto(s) sem coordenadas no arquivo. Veja a dica em OS › Fotos e localização.'):(ok+' foto(s) com GPS'+(gal?'':' · toque em Salvar para guardar na galeria')));
  }catch(e){toast('Erro na foto: '+(e.message||e))}finally{if(!viaApp)busy(0)}
 }
 async function testeGps(f){if(!f)return;const ex=await exifGps(f)||{};const o=$('#testeOut');
@@ -657,7 +862,7 @@ async function enviarFotosPendentes(){
  finally{enviando=false;if(n){save();toast(n+' foto(s) enviada(s) para a nuvem do app')}}
 }
 /* câmera do app: escolhe a lente (grande angular 0,5×, normal 1×, tele) e carimba com o GPS ao vivo */
-const CAM={st:null,devs:[],dev:null,rot:'',n:0,zoom:null,tm:null};
+const CAM={st:null,devs:[],dev:null,rot:'',n:0,zoom:null,tm:null,lote:[]};
 function rotLente(d,i){const l=(d.label||'').toLowerCase();
  if(/ultra|ultrawide|ultra-angular|ultra angular|grande angular/.test(l))return '0,5×';
  if(/tele/.test(l))return 'Tele';
@@ -689,7 +894,7 @@ function camBotoes(){const box=$('#camLentes');const B=[];
 function camGpsTx(){const c=combinar(15000);const e=$('#camGps');if(!e)return;e.textContent=c?'GPS ±'+Math.round(c.acc)+' m':'GPS aguardando…';e.style.color=!c?'#ffd60a':c.acc<=10?'#5ee08a':c.acc<=25?'#ffd60a':'#ff6b6b'}
 async function camAbrir(){
  if(!G.last)sensores();
- $('#camLeg').textContent=fotoLeg||'';CAM.n=0;$('#camN').textContent='0 fotos';CAM.zAtivo=false;
+ $('#camLeg').textContent=fotoLeg||'';CAM.n=0;CAM.lote=[];$('#camN').textContent='0 fotos';CAM.zAtivo=false;
  $('#camUI').classList.add('on');busy(1,'Abrindo a câmera…');
  try{let pref=null;try{pref=localStorage.getItem('vr_lente')}catch(e){}
   await camIniciar(null);await camLista();
@@ -698,7 +903,9 @@ async function camAbrir(){
  }catch(e){camFechar(true);toast('Não deu para abrir a câmera do app ('+(e.name==='NotAllowedError'?'permissão negada':e.message||e.name)+'). Abrindo a câmera do celular.');pedirFoto(fotoRef,fotoLeg,false,true)}
  finally{busy(0)}
 }
-function camFechar(semRender){clearInterval(CAM.tm);camPararTracks();$('#camVid').srcObject=null;$('#camUI').classList.remove('on');if(!semRender&&CAM.n){renderParada();toast(CAM.n+(CAM.n===1?' foto salva':' fotos salvas'))}}
+function camFechar(semRender){clearInterval(CAM.tm);camPararTracks();$('#camVid').srcObject=null;$('#camUI').classList.remove('on');
+ if(!semRender&&CAM.n){renderParada();atualizaGal();const L=CAM.lote.filter(f=>!f.gal&&BLOBS.get(f.id));CAM.lote=[];
+  if(L.length){const F=L.map(f=>new File([BLOBS.get(f.id)],nomeGal(f),{type:'image/jpeg',lastModified:f.ts}));salvarGaleria(L,F)}}}
 async function camDisparo(){const vid=$('#camVid');if(!CAM.st||!vid.videoWidth){toast('A câmera ainda está abrindo');return}
  const W=vid.videoWidth,H=vid.videoHeight;const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(vid,0,0,W,H);
  const fl=$('#camFlash');fl.style.transition='none';fl.style.opacity='.85';requestAnimationFrame(()=>{fl.style.transition='opacity .3s';fl.style.opacity='0'});
@@ -707,11 +914,41 @@ async function camDisparo(){const vid=$('#camVid');if(!CAM.st||!vid.videoWidth){
  const f=new File([b],'camera.jpg',{type:'image/jpeg',lastModified:Date.now()});
  fotoHead=G.head;await receberFotos([f],true);
 }
+/* backup: salvar as fotos na galeria do celular (iPhone: folha de compartilhar → Salvar imagens; Android: download → Galeria) */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const nomeGal=f=>{const d=new Date(f.ts);return slug((f.leg||'foto').replace(/ — /g,'_'))+'_'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'_'+pad2(d.getHours())+pad2(d.getMinutes())+pad2(d.getSeconds())+'.jpg'};
+const BLOBS=new Map();
+async function arqFoto(f){let b=BLOBS.get(f.id);if(!b){b=await DB.get('fotos',f.id);if(b)BLOBS.set(f.id,b)}if(!b)return null;return new File([b],nomeGal(f),{type:'image/jpeg',lastModified:f.ts})}
+const arqSync=f=>{const b=BLOBS.get(f.id);return b?new File([b],nomeGal(f),{type:'image/jpeg',lastModified:f.ts}):null};
+let aquecendo=false;async function aquecer(L){if(aquecendo)return;aquecendo=true;try{for(const f of L)if(!BLOBS.has(f.id))await arqFoto(f)}finally{aquecendo=false}}
+async function salvarGaleria(lista,arqs){
+ lista=lista.filter(Boolean);if(!lista.length){toast('Nenhuma foto para salvar');return false}
+ if(!arqs&&lista.every(f=>BLOBS.has(f.id)))arqs=lista.map(arqSync);
+ arqs=arqs||(await Promise.all(lista.map(arqFoto)));const L=[],F=[];arqs.forEach((a,i)=>{if(a){L.push(lista[i]);F.push(a)}});if(!F.length){toast('Arquivos não encontrados');return false}
+ const marcar=()=>{L.forEach(f=>f.gal=Date.now());save();atualizaGal()};
+ if(IOS&&navigator.canShare&&navigator.canShare({files:F})){
+  try{await navigator.share({files:F});marcar();toast(F.length>1?F.length+' fotos enviadas para a galeria':'Foto enviada para a galeria');return true}
+  catch(e){if(e.name==='AbortError'){toast('Cancelado. Para salvar, toque em “Salvar '+(F.length>1?F.length+' imagens':'imagem')+'”.');return false}
+   if(e.name==='NotAllowedError'){toast('Toque em “Salvar na galeria” para concluir');return false}}
+ }
+ for(const a of F){const u=URL.createObjectURL(a);const el=document.createElement('a');el.href=u;el.download=a.name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);await esperar(350)}
+ marcar();toast(F.length>1?F.length+' fotos baixadas para a galeria':'Foto baixada para a galeria');return true}
+const pendGal=()=>S.fotos.filter(f=>!f.gal);
+function galBarHTML(){const p=pendGal().length;if(!S.fotos.length)return '';return p?'<div class="galbar"><span><b>'+p+(p>1?' fotos ainda não salvas':' foto ainda não salva')+'</b> na galeria do celular (backup)</span><button class="btn p" data-act="galPend">Salvar</button></div>':'<div class="galbar ok"><span>'+(S.fotos.length>1?'Todas as '+S.fotos.length+' fotos estão salvas':'A foto está salva')+' na galeria do celular</span></div>'}
+function atualizaGal(){aquecer(pendGal().slice(0,30));const n=$('#fotosN');if(n){const p=pendGal().length;n.innerHTML=S.fotos.length+(p?' <em>'+p+'</em>':'')}
+ if($('#fotosUI').classList.contains('on'))renderFotos();const rg=$('#relGal');if(rg)rg.innerHTML=galBarHTML();$$('.galbarP').forEach(e=>e.innerHTML=galBarHTML())}
+/* tela com todas as fotos, agrupadas pelo local */
+function renderFotos(){const g={};S.fotos.forEach(f=>{(g[f.leg||'Sem local']=g[f.leg||'Sem local']||[]).push(f)});
+ $('#fotosTit').textContent='Fotos ('+S.fotos.length+')';
+ $('#fotosBody').innerHTML=galBarHTML()+(S.fotos.length?'':'<p class="mut">Nenhuma foto ainda.</p>')+Object.entries(g).map(([k,l])=>'<h4>'+esc(k)+' <span class="mut">('+l.length+')</span></h4><div class="fg">'+l.map(f=>'<button data-act="verf" data-id="'+f.id+'"><img data-f="'+f.id+'" alt="">'+(f.gal?'':'<span class="pend">sem backup</span>')+'</button>').join('')+'</div>').join('');
+ hidratar()}
 /* visor: abrir a foto em tela cheia */
-async function verFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const u=await thumb(id);if(!u){toast('Arquivo da foto não encontrado neste celular');return}
+let visId=null;
+async function verFoto(id,armar){const f=S.fotos.find(x=>x.id===id);if(!f)return;visId=id;arqFoto(f);const db=$('#visDel');db.classList.toggle('arm',!!armar);db.textContent=armar?'Confirmar: apagar':'Apagar foto';const u=await thumb(id);if(!u){toast('Arquivo da foto não encontrado neste celular');return}
  $('#visImg').src=u;$('#visLeg').textContent=f.leg||'';
- $('#visInfo').textContent=(f.lat!=null?dmsC(f.lat,'N','S')+', '+dmsC(f.lon,'E','W')+(f.acc!=null?' · ±'+Math.round(f.acc)+' m':''):'sem coordenadas')+' · '+cidCurta(f.cid)+' · '+fmtDT(f.dtOrig?Date.parse(f.dtOrig.slice(0,19)):f.ts)+(f.lente?' · lente '+f.lente:'');
+ $('#visInfo').textContent=(f.lat!=null?dmsC(f.lat,'N','S')+', '+dmsC(f.lon,'E','W')+(f.acc!=null?' · ±'+Math.round(f.acc)+' m':''):'sem coordenadas')+' · '+cidCurta(f.cid)+' · '+fmtDT(f.dtOrig?Date.parse(f.dtOrig.slice(0,19)):f.ts)+(f.lente?' · lente '+f.lente:'')+(f.gal?' · salva na galeria':' · ainda sem backup na galeria');
  $('#visor').classList.add('on')}
+async function apagarFoto(id){const fm=S.fotos.find(f=>f.id===id);S.fotos=S.fotos.filter(f=>f.id!==id);try{await DB.del('fotos',id)}catch(e){}BLOBS.delete(id);if(URLS.has(id)){try{URL.revokeObjectURL(URLS.get(id))}catch(e){}URLS.delete(id)}save();if($('#v-parada').classList.contains('on'))renderParada();atualizaGal();toast('Foto apagada do app'+(fm&&fm.gal?' (a cópia na galeria do celular continua lá)':''))}
 const URLS=new Map();
 async function thumb(id){if(URLS.has(id))return URLS.get(id);const b0=await DB.get('fotos',id);if(b0){const u=URL.createObjectURL(b0);URLS.set(id,u);return u}const fm=S.fotos.find(f=>f.id===id);if(fm&&fm.asset){const u='/_blob/'+fm.asset;URLS.set(id,u);return u}const b=null;if(!b)return '';const u=URL.createObjectURL(b);URLS.set(id,u);return u}
 async function hidratar(){for(const im of $$('img[data-f]')){if(!im.src||im.src===location.href)im.src=await thumb(im.dataset.f)}}
@@ -731,6 +968,9 @@ function renderSen(){const c=combinar(15000);
 /* ================= render: OS ================= */
 const OSF=[['osNum','num'],['osTit','tit'],['osData','data'],['osCid','cid'],['osRT','rt'],['osCrea','crea'],['osEnd','end']];
 function renderOS(){
+ renderSeg();
+ {const ab=$('#advBox');const kk=KIT?'1':'0';if(ab&&ab.dataset.k!==kk){ab.open=!KIT;ab.dataset.k=kk}}
+ {const el=$('#sorteioInfo');if(el){const U=Object.values(S.units);const ms=[...new Set(U.map(u=>u.mod))].sort();el.innerHTML=S.cfg.seed?'Sorteio aleatório nº <b>'+esc(S.cfg.seed)+'</b>'+(S.cfg.sorteio?' · '+esc(fmtDT(S.cfg.sorteio)):'')+'<br>'+ms.map(m=>{const e=U.filter(u=>u.mod===m&&(S.cfg.tipo==='final'||evElig(u).length)).length,k=U.filter(u=>u.mod===m&&u.sel).length;return esc(modNome(m))+': '+k+' de '+e+' ('+(e?Math.round(k/e*100):0)+'%)'}).join(' · '):''}}
  $('#kitInfo').innerHTML=KIT?'<span class="tag ok">Kit carregado</span> OS '+esc(S.os.num)+' · '+esc(S.os.tit):'<span class="tag warn">Sem kit</span> Abra o arquivo do kit que o Vinícius enviou (WhatsApp ou AirDrop → Salvar em Arquivos).';
  $('#euBox').innerHTML=(S.equipe||[]).length?'<div class="sm" style="margin-bottom:6px"><b>2. Quem é você?</b></div>'+S.equipe.map(m=>'<button class="btn full" style="margin-bottom:8px;text-align:left;justify-content:flex-start;'+(S.eu===m.id?'background:var(--acc);color:#fff;border-color:var(--acc)':'')+'" data-act="eu" data-id="'+esc(m.id)+'"><span><b>'+esc(m.nome)+'</b><br><small>'+esc(m.desc||'')+'</small></span></button>').join('')+(S.eu?'<label class="f">Seu nome (aparece nos registros)<input id="euNome" value="'+esc(S.euNome||membro()?.nome||'')+'"></label>':''):'';
  const px=S.route.find(s=>!feito(s));$('#osAtalho').innerHTML=S.route.length?'<button class="btn p full" style="min-height:64px;font-size:18px;margin-bottom:12px" data-act="ir" data-id="'+esc((px||S.route[0]).id)+'">'+(px?'Ir para a vistoria: '+esc(stopNome(px)):'Vistoria concluída')+'</button>':'';
@@ -799,7 +1039,7 @@ function renderAmostraEdit(){
 }
 
 /* ================= render: parada ================= */
-function phHTML(ref){const l=fotosDe(ref);return l.length?'<div class="ph">'+l.map(f=>'<figure class="'+(f.lat==null||(f.acc!=null&&f.acc>30)?'badgps':'')+'"><img data-f="'+f.id+'" data-act="verf" data-id="'+f.id+'" alt="'+esc(f.leg)+'"><figcaption>'+(f.lat!=null?(f.acc!=null?'±'+Math.round(f.acc)+' m · ':'GPS · '):'sem GPS · ')+esc(f.cid||'')+'</figcaption><button class="x" data-act="delf" data-id="'+f.id+'" aria-label="Excluir foto">×</button></figure>').join('')+'</div>':''}
+function phHTML(ref){const l=fotosDe(ref);return l.length?'<div class="ph">'+l.map(f=>'<figure class="'+(f.lat==null||(f.acc!=null&&f.acc>30)?'badgps':'')+'"><img data-f="'+f.id+'" data-act="verf" data-id="'+f.id+'" alt="'+esc(f.leg)+'"><figcaption>'+(f.lat!=null?(f.acc!=null?'±'+Math.round(f.acc)+' m · ':'GPS · '):'sem GPS · ')+esc(f.cid||'')+'</figcaption><button class="x" data-act="delf" data-id="'+f.id+'" aria-label="Apagar foto">×</button></figure>').join('')+'</div>':''}
 function addBtns(ref,leg){return '<div class="addph"><button class="btn p" style="flex:1;min-height:52px" data-act="foto" data-ref="'+esc(ref)+'" data-leg="'+esc(leg)+'">Tirar foto</button><button class="btn" data-act="galeria" data-ref="'+esc(ref)+'" data-leg="'+esc(leg)+'">Da Fototeca</button></div>'+(G.last?'':'<div class="sm" style="margin-top:6px;color:var(--warn)">GPS desligado: ative na aba OS antes de fotografar.</div>')}
 function evHTML(sid,key,e){const r=R(sid),v=(r.ev[key]||{}).r||'',nota=(r.ev[key]||{}).nota||'';
  return '<div class="ev"><h4>'+esc(e.n)+'</h4><div class="sm mut">'+esc(e.cod?e.cod+' · ':'')+esc(e.tipo)+(e.pav?' · '+e.pav+'º pavimento':'')+(e.m!=null?' · medição '+e.m+(e.per===true?' (período)':''):'')+(e.qtd?' · no período '+fmtN(e.per)+' / acum. '+fmtN(e.acum)+' de '+e.qtd:'')+'</div>'+
@@ -847,7 +1087,7 @@ function renderParada(){
  h+='<div class="card"><h3>Constatação</h3><textarea data-act="obs" data-sid="'+esc(s.id)+'" placeholder="Descreva o que foi constatado nesta parada">'+esc(r.obs)+'</textarea>';
  if(s.t==='u'||s.t==='b'||s.t==='in')h+='<div class="res" style="margin-top:10px">'+[['vistoriada','Vistoriada'],['inacessivel','Sem acesso']].map(([k,l])=>'<button data-act="st" data-sid="'+esc(s.id)+'" data-v="'+(k==='vistoriada'?'ok':'nao')+'" data-st="'+k+'" class="'+(r.st===k?'on':'')+'">'+l+'</button>').join('')+'</div>';
  h+='</div><div class="nav"><button class="btn" data-act="nav" data-d="-1" '+(prev?'':'disabled')+'>‹ Anterior</button><button class="btn g" data-act="concluir">Concluir e seguir ›</button></div>';
- el.innerHTML=h;hidratar();renderHdr();guia();
+ el.innerHTML=h+'<div class="galbarP">'+galBarHTML()+'</div>';hidratar();renderHdr();guia();atualizaGal();
 }
 
 /* ================= classificação (parâmetros vindos do kit) ================= */
@@ -875,6 +1115,7 @@ function checagens(){
  return L;
 }
 function renderRel(){
+ atualizaGal();
  const tot=S.route.length,ok=S.route.filter(feito).length;
  $('#relResumo').textContent=ok+' de '+tot+' paradas concluídas · '+S.fotos.length+' fotos';$('#relProg').style.width=(tot?ok/tot*100:0)+'%';
  $('#relChk').innerHTML=checagens().map(([k,t])=>'<li><span class="s '+k+'">'+(k==='ok'?'✓':'!')+'</span><span>'+esc(t)+'</span></li>').join('');
@@ -935,7 +1176,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  if(a==='sensores')sensores();
  else if(a==='plsArq'){$('#plsFile').value='';$('#plsFile').click()}
  else if(a==='colar'){try{const P=parseColado($('#pasteTxt').value);aplicarPLS($('#pasteCond').value,P,'tabela colada');toast(P.nUn+' unidades importadas')}catch(e){toast(e.message)}}
- else if(a==='sortear'){if(!Object.keys(S.units).length){toast('Importe a PLS primeiro.');return}amostrar();cur=null;save();location.hash='#roteiro'}
+ else if(a==='sortear'){if(!Object.keys(S.units).length){toast('Importe a PLS primeiro.');return}if(t.dataset.ok!=='1'&&KIT){t.dataset.ok='1';t.textContent='Toque de novo: sorteia outra amostra (só neste celular)';setTimeout(()=>{t.dataset.ok='';t.textContent='Gerar amostra e roteiro'},5000);return}pontoRestauracao('antes de novo sorteio',true);amostrar(true);toast('Nova amostra sorteada (nº '+S.cfg.seed+')');cur=null;save();location.hash='#roteiro'}
  else if(a==='mapc'){mapC=t.dataset.c;renderRoteiro()}
  else if(a==='zoom'){zoom=Math.min(4,Math.max(1,zoom+(+t.dataset.z)*0.75));desenharMapa()}
  else if(a==='ir')ir(t.dataset.id);
@@ -952,8 +1193,13 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='camZoom'){const tr=CAM.st&&CAM.st.getVideoTracks()[0];if(!tr||!CAM.zoom)return;CAM.zAtivo=!CAM.zAtivo;try{await tr.applyConstraints({advanced:[{zoom:CAM.zAtivo?CAM.zoom.min:1}]})}catch(e){toast('Este celular não deixou mudar o zoom')}camBotoes()}
  else if(a==='verf')verFoto(t.dataset.id);
  else if(a==='visFechar'){$('#visor').classList.remove('on');$('#visImg').src=''}
- else if(a==='delf'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='?';toast('Toque de novo para excluir a foto');setTimeout(()=>{t.dataset.ok='';t.textContent='×'},3000);return}
-  const id=t.dataset.id;const fm=S.fotos.find(f=>f.id===id);S.fotos=S.fotos.filter(f=>f.id!==id);await DB.del('fotos',id);if(fm&&fm.asset){try{const A=await capAssets();if(A)await A.delete(fm.asset)}catch(e){}}save();renderParada()}
+ else if(a==='visApagar'){if(!visId)return;if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Confirmar: apagar';setTimeout(()=>{if(t.classList.contains('arm')){t.classList.remove('arm');t.textContent='Apagar foto'}},5000);return}
+  const id=visId;visId=null;$('#visor').classList.remove('on');$('#visImg').src='';await apagarFoto(id)}
+ else if(a==='visSalvar'){const f=S.fotos.find(x=>x.id===visId);if(f){await salvarGaleria([f]);verFoto(f.id)}}
+ else if(a==='galPend'){const L=pendGal();await salvarGaleria(L.slice(0,30));if(L.length>30)toast('Salvas 30. Toque em Salvar de novo para as próximas.')}
+ else if(a==='fotosAbrir'){renderFotos();$('#fotosUI').classList.add('on')}
+ else if(a==='fotosFechar'){$('#fotosUI').classList.remove('on')}
+ else if(a==='delf')verFoto(t.dataset.id,true);
  else if(a==='kitArq'){$('#kitFile').value='';$('#kitFile').click()}
  else if(a==='eu'){S.eu=t.dataset.id;S.euNome=membro()?.nome||'';S.route=rota();cur=null;save();renderOS();toast('Roteiro de '+(membro()?.nome||'')+' pronto')}
  else if(a==='statusInfo'&&!G.last){location.hash='#os';sensores()}
@@ -963,8 +1209,10 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='pacote')gerarPacote();
  else if(a==='share'){if(!pac)return;try{if(navigator.canShare&&navigator.canShare({files:[pac.file]}))await navigator.share({files:[pac.file],title:pac.nome});else toast('Use “Salvar em Arquivos” e envie pelo WhatsApp.')}catch(e){if(e.name!=='AbortError')toast('Use “Salvar em Arquivos” e envie pelo WhatsApp.')}}
  else if(a==='copyjson'){try{const D=dadosRel(nomearFotos());await navigator.clipboard.writeText(JSON.stringify(D));toast('Dados copiados')}catch(e){toast('Não foi possível copiar')}}
- else if(a==='limpar'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Toque de novo para apagar tudo';setTimeout(()=>{t.dataset.ok='';t.textContent='Apagar vistoria deste aparelho'},4000);return}
-  await DB.clear('fotos');S=NOVO();cur=null;URLS.clear();save();renderAll();toast('Vistoria apagada')}
+ else if(a==='limpar'){const pg=pendGal().length;if(pg&&t.dataset.f!=='1'){toast(pg+' foto(s) ainda sem cópia na galeria. Salve antes (botão de fotos no topo). Toque de novo em 5 s para apagar mesmo assim.');t.dataset.f='1';setTimeout(()=>{t.dataset.f=''},5000);return}
+  if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Toque de novo para apagar tudo deste aparelho';setTimeout(()=>{t.dataset.ok='';t.textContent='Apagar vistoria deste aparelho'},4000);return}
+  await pontoRestauracao('antes de apagar a vistoria',true);await DB.clear('fotos');S=NOVO();cur=null;URLS.clear();BLOBS.clear();try{localStorage.removeItem('vr_espelho')}catch(e){}save();renderAll();toast('Vistoria apagada. As anotações ficam no ponto de restauração.')}
+ else if(a==='restaurar'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Confirmar';setTimeout(()=>{t.dataset.ok='';t.textContent='Restaurar'},4000);return}await restaurar(+t.dataset.i);renderSeg()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CAM.st)camFechar()});
 document.addEventListener('change',ev=>{const t=ev.target;
@@ -988,8 +1236,10 @@ document.addEventListener('input',ev=>{const t=ev.target;
 setInterval(()=>{renderHdr();if($('#v-os').classList.contains('on'))renderSen()},4000);
 
 /* ================= início ================= */
-(async()=>{await DB.open();try{const k=await DB.get('kv','kit');if(k)aplicarConstantes(k)}catch(e){}try{const s=await DB.get('kv','state');if(s&&s.v===1)S=Object.assign(NOVO(),s)}catch(e){}if(KIT)S.route=rota();
- if(S.cur)cur=S.route.find(x=>x.id===S.cur)||null;renderAll();gpsStart();
+(async()=>{await DB.open();try{const k=await DB.get('kv','kit');if(k)aplicarConstantes(k)}catch(e){}let okEstado=false;try{const s=await DB.get('kv','state');if(s&&s.v===1){S=Object.assign(NOVO(),s);okEstado=true}}catch(e){}
+ try{const m=JSON.parse(localStorage.getItem('vr_espelho')||'null');if(m&&KIT&&(!okEstado||(m.upd||0)>(S.upd||0))){S=Object.assign(NOVO(),{os:{...KIT.os},cfg:{...KIT.cfg},pls:KIT.pls,units:JSON.parse(JSON.stringify(KIT.units)),bev:KIT.bev,equipe:KIT.equipe||[]});aplicarCompacto(m);S.upd=m.upd;setTimeout(()=>{save();toast('Anotações recuperadas da cópia de segurança')},800)}}catch(e){}
+ if(KIT)S.route=rota();pedirPersistencia();
+ if(S.cur)cur=S.route.find(x=>x.id===S.cur)||null;renderAll();atualizaGal();renderSave();gpsStart();
  const t=setTimeout(()=>{if(dbOk===null){dbOk=false;renderHdr()}},12000);
 
  clearTimeout(t);renderHdr();capAssets();capDL()})();
