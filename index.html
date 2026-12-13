@@ -227,6 +227,25 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 #toast.on{opacity:1}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:40;color:#fff;font-weight:600;text-align:center;padding:20px}
 #busy.on{display:grid}
+#camUI,#visor{position:fixed;inset:0;z-index:35;background:#000;display:none;flex-direction:column;color:#fff}
+#camUI.on,#visor.on{display:flex}
+#camUI video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.camTop{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;font-size:14px;font-weight:600}
+.camTop .leg{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camBot{padding:10px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
+.lentes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lentes button{min-width:52px;min-height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:15px;padding:0 12px}
+.lentes button.on{background:#ffd60a;color:#000}
+.camRow{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:420px}
+.camRow .lat{width:76px;font-size:13px;text-align:center}
+.disparo{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000}
+.disparo:active{transform:scale(.92)}
+.camX{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:20px;min-height:40px;padding:0 14px;font-weight:700;font-size:15px}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#visor .vimg{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom pan-x pan-y}
+#visor img{max-width:100%;max-height:100%;object-fit:contain}
+#visor .vinfo{padding:8px 14px calc(14px + env(safe-area-inset-bottom));font-size:13px;line-height:1.4;color:#ddd}
+.ph img{cursor:zoom-in}
 </style>
 <nav class="tabs">
   <a href="#os" data-v="os"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M8 11h8M8 15h6"/></svg>OS</a>
@@ -240,6 +259,13 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 <input type="file" id="plsFile" accept=".xlsx,.xls,.xlsm,.xlsb,.csv" multiple hidden>
 <div id="toast"></div>
 <div id="busy"><div id="busyTx">Processando…</div></div>
+<div id="camUI"><div class="camTop"><span class="leg" id="camLeg"></span><span id="camGps">GPS —</span></div>
+<video id="camVid" playsinline muted autoplay></video><div id="camFlash"></div>
+<div class="camBot"><div class="lentes" id="camLentes"></div>
+<div class="camRow"><button class="camX" data-act="camFechar">Concluir</button><button class="disparo" data-act="camDisparo" aria-label="Tirar foto"></button><span class="lat" id="camN">0 fotos</span></div>
+<button class="camX" data-act="camNativa" style="font-size:13px;font-weight:600">Usar a câmera do celular</button></div></div>
+<div id="visor"><div class="camTop"><span class="leg" id="visLeg"></span><button class="camX" data-act="visFechar">Fechar</button></div>
+<div class="vimg"><img id="visImg" alt=""></div><div class="vinfo" id="visInfo"></div></div>
 
 <script>
 {
@@ -570,41 +596,54 @@ async function calibrarAqui(xy,nome){
 
 /* ================= fotos ================= */
 let fotoRef=null,fotoLeg='',fotoHead=null,fotoGal=false;
-function pedirFoto(ref,leg,gal){fotoRef=ref;fotoLeg=leg;fotoHead=G.head;fotoGal=!!gal;const i=gal?$('#gal'):$('#cam');i.value='';i.click()}
-async function carimbar(file,m){
- const url=URL.createObjectURL(file);
- try{const img=new Image();img.src=url;await img.decode();
-  const k=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight));const W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(img,0,0,W,H);
-  const fs=Math.max(13,Math.round(W/52)),lh=Math.round(fs*1.32);
-  const L=[m.leg,(m.lat!=null?m.lat.toFixed(6)+', '+m.lon.toFixed(6)+(m.acc!=null?'  ±'+Math.round(m.acc)+' m':''):'Coordenadas: ver arquivo original')+(m.alt!=null?'  alt '+Math.round(m.alt)+' m':''),(m.lat!=null?dms(m.lat,'N','S')+'  '+dms(m.lon,'L','O'):'')+(m.head!=null?'  rumo '+Math.round(m.head)+'° '+card8(m.head):''),(m.dtOrig?fmtDT(Date.parse(m.dtOrig.slice(0,19))):fmtDT(m.ts))+'  ·  '+(m.cid||'')+'  ·  OS '+S.os.num];
-  const bh=lh*L.length+fs;x.fillStyle='rgba(0,0,0,.58)';x.fillRect(0,H-bh,W,bh);
-  x.fillStyle='#fff';x.font='600 '+fs+'px -apple-system,Helvetica,Arial,sans-serif';x.textBaseline='top';
-  L.forEach((t,i)=>{let s=t;while(x.measureText(s).width>W-fs*1.2&&s.length>8)s=s.slice(0,-2);x.fillText(s,fs*.6,H-bh+fs*.5+i*lh)});
-  return await new Promise(r=>cv.toBlob(b=>r(b),'image/jpeg',0.86));
- }finally{URL.revokeObjectURL(url)}
+function pedirFoto(ref,leg,gal,nativa){fotoRef=ref;fotoLeg=leg;fotoHead=G.head;fotoGal=!!gal;try{localStorage.setItem('vr_fotoRef',JSON.stringify({ref,leg,gal:!!gal,t:Date.now()}))}catch(e){}
+ if(!gal&&!nativa&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){camAbrir();return}
+ const i=gal?$('#gal'):$('#cam');i.value='';i.click()}
+function recuperarRef(){if(fotoRef)return;try{const o=JSON.parse(localStorage.getItem('vr_fotoRef')||'null');if(o&&Date.now()-o.t<30*60000){fotoRef=o.ref;fotoLeg=o.leg;fotoGal=o.gal}}catch(e){}}
+const dmsC=(v,p,n)=>{const h=v<0?n:p;v=Math.abs(v);let d=Math.floor(v),m=Math.floor((v-d)*60),x=Math.round(((v-d)*60-m)*60);if(x===60){x=0;m++}if(m===60){m=0;d++}return d+'° '+m+"' "+x+'" '+h};
+const cidCurta=c=>String(c||'').split('/')[0].trim();
+async function abrirImg(file){
+ const lim=2048;
+ try{if(window.createImageBitmap){const bm=await createImageBitmap(file);const k=Math.min(1,lim/Math.max(bm.width,bm.height));return {src:bm,w:bm.width,h:bm.height,k,fim:()=>bm.close&&bm.close()}}}catch(e){}
+ const url=URL.createObjectURL(file);const img=new Image();img.src=url;
+ await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('o celular não conseguiu abrir este arquivo de imagem'))});
+ const k=Math.min(1,lim/Math.max(img.naturalWidth,img.naturalHeight));
+ return {src:img,w:img.naturalWidth,h:img.naturalHeight,k,fim:()=>URL.revokeObjectURL(url)};
 }
-async function receberFotos(files){
- if(!fotoRef||!files.length)return;const ref=fotoRef,leg=fotoLeg,gal=fotoGal;
- busy(1,'Lendo a foto…');let semGps=0,ok=0;
- try{const fx=G.last?await melhorFix():null;
+async function carimbar(file,m){
+ const I=await abrirImg(file);
+ try{const W=Math.round(I.w*I.k),H=Math.round(I.h*I.k);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(I.src,0,0,W,H);
+  const fs=Math.max(18,Math.round(Math.max(W,H)/36)),lh=Math.round(fs*1.22),mg=Math.round(fs*1.05);
+  const L=[];if(m.lat!=null)L.push(dmsC(m.lat,'N','S')+', '+dmsC(m.lon,'E','W'));const c=cidCurta(m.cid);if(c)L.push(c);
+  x.font='400 '+fs+'px "Helvetica Neue",Helvetica,Arial,sans-serif';x.textAlign='right';x.textBaseline='top';x.fillStyle='#fff';
+  x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=Math.round(fs*.18);x.shadowOffsetX=1;x.shadowOffsetY=1;
+  L.forEach((t,i)=>x.fillText(t,W-mg,mg+i*lh));
+  return await new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(new Error('falha ao gerar a imagem')),'image/jpeg',0.9));
+ }finally{I.fim()}
+}
+async function receberFotos(files,viaApp){
+ recuperarRef();if(!fotoRef||!files.length)return;const ref=fotoRef,leg=fotoLeg,gal=fotoGal;
+ if(!viaApp)busy(1,'Lendo a foto…');let semGps=0,ok=0;
+ try{const fx=G.last?(viaApp?(combinar(20000)||combinar(90000)):await melhorFix()):null;
   for(const f of files){
    const ex=await exifGps(f)||{};let p=null;
    if(ex.lat!=null)p=ex;else if(!gal&&fx)p=fx;
    if(!p)semGps++;
    const ts=Date.now();const cid=p?await cidade(p.lat,p.lon):{c:S.os.cid,src:'padrão'};
-   const m={id:uid(),ref,leg,ts,dtOrig:ex.dtOrig||null,lastMod:f.lastModified||null,nomeArq:f.name||'',bytes:f.size||0,modelo:ex.modelo||'',
-    lat:p?p.lat:null,lon:p?p.lon:null,acc:p&&p.acc!=null?p.acc:null,alt:p?p.alt:null,head:p&&p.head!=null?p.head:null,n:p?p.n:0,src:p?p.src:'sem',cid:cid.c,cidSrc:cid.src,origem:gal?'fototeca':'camera_app'};
-   busy(1,'Carimbando e salvando…');const b=await carimbar(f,m);
+   const m={id:uid(),ref,leg,ts,lente:viaApp?(CAM.rot||''):'',dtOrig:ex.dtOrig||null,lastMod:f.lastModified||null,nomeArq:f.name||'',bytes:f.size||0,modelo:ex.modelo||'',
+    lat:p?p.lat:null,lon:p?p.lon:null,acc:p&&p.acc!=null?p.acc:null,alt:p?p.alt:null,head:p&&p.head!=null?p.head:null,n:p?p.n:0,src:p?p.src:'sem',cid:cid.c,cidSrc:cid.src,origem:gal?'fototeca':viaApp?'camera_do_app':'camera_app'};
+   if(!viaApp)busy(1,'Carimbando e salvando…');const b=await carimbar(f,m);
    const A=await capAssets();
    await DB.put('fotos',m.id,b);
    if(A&&navigator.onLine!==false){try{const up=await A.upload(b);m.asset=up.id;m.url=up.url}catch(e){m.asset=null}}
 
    S.fotos.push(m);ok++;
   }
-  save();renderParada();
+  save();if(!viaApp)renderParada();
+  if(viaApp){CAM.n+=ok;$('#camN').textContent=CAM.n+(CAM.n===1?' foto':' fotos');if(semGps)toast('Foto salva sem coordenadas: GPS ainda não respondeu.');return}
   toast(semGps?(semGps+' foto(s) sem coordenadas no arquivo. Veja a dica em OS › Fotos e localização.'):(ok+' foto(s) com GPS da câmera'));
- }catch(e){toast('Erro na foto: '+(e.message||e))}finally{busy(0)}
+ }catch(e){toast('Erro na foto: '+(e.message||e))}finally{if(!viaApp)busy(0)}
 }
 async function testeGps(f){if(!f)return;const ex=await exifGps(f)||{};const o=$('#testeOut');
  if(ex.lat!=null)o.innerHTML='<div class="note i"><span class="tag ok">GPS OK</span> '+esc(ex.lat.toFixed(6)+', '+ex.lon.toFixed(6))+(ex.acc!=null?' · ±'+esc(Math.round(ex.acc))+' m':'')+(ex.head!=null?' · rumo '+esc(Math.round(ex.head))+'° '+card8(ex.head):'')+(ex.alt!=null?' · alt '+esc(Math.round(ex.alt))+' m':'')+(ex.dtOrig?' · '+esc(ex.dtOrig.replace('T',' ')):'')+'<br>Pode ir para a obra com este fluxo.</div>';
@@ -617,6 +656,62 @@ async function enviarFotosPendentes(){
  try{for(const f of pend){const b=await DB.get('fotos',f.id);if(!b){f.pendUp=false;continue}try{const up=await A.upload(b);f.asset=up.id;f.url=up.url;f.pendUp=false;n++}catch(e){break}}}
  finally{enviando=false;if(n){save();toast(n+' foto(s) enviada(s) para a nuvem do app')}}
 }
+/* câmera do app: escolhe a lente (grande angular 0,5×, normal 1×, tele) e carimba com o GPS ao vivo */
+const CAM={st:null,devs:[],dev:null,rot:'',n:0,zoom:null,tm:null};
+function rotLente(d,i){const l=(d.label||'').toLowerCase();
+ if(/ultra|ultrawide|ultra-angular|ultra angular|grande angular/.test(l))return '0,5×';
+ if(/tele/.test(l))return 'Tele';
+ if(/dual|triple|tripla|dupla/.test(l))return 'Auto';
+ if(/back|traseira|rear|environment/.test(l))return '1×';
+ return 'Lente '+(i+1)}
+async function camLista(){try{const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+ let tras=all.filter(d=>!/front|frontal|user|facetime/i.test(d.label||''));if(!tras.length)tras=all;
+ let L=tras.map((d,i)=>({id:d.deviceId,rot:rotLente(d,i)}));
+ if(L.some(x=>x.rot==='0,5×'||x.rot==='1×'))L=L.filter(x=>x.rot!=='Auto');
+ const ord={'0,5×':0,'1×':1,'Tele':2,'Auto':3};L.sort((a,b)=>(ord[a.rot]??4)-(ord[b.rot]??4));
+ const vis={};L=L.filter(x=>{if(x.rot.startsWith('Lente'))return true;if(vis[x.rot])return false;vis[x.rot]=1;return true});
+ CAM.devs=L}catch(e){CAM.devs=[]}}
+function camPararTracks(){if(CAM.st){CAM.st.getTracks().forEach(t=>t.stop());CAM.st=null}}
+async function camIniciar(devId){
+ camPararTracks();const base={width:{ideal:4032},height:{ideal:3024},aspectRatio:{ideal:4/3}};
+ const v=devId?Object.assign({deviceId:{exact:devId}},base):Object.assign({facingMode:{ideal:'environment'}},base);
+ CAM.st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});
+ const vid=$('#camVid');vid.srcObject=CAM.st;try{await vid.play()}catch(e){}
+ const tr=CAM.st.getVideoTracks()[0];const set=tr.getSettings?tr.getSettings():{};CAM.dev=set.deviceId||devId||null;
+ let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
+ CAM.zoom=caps.zoom&&caps.zoom.min<1?caps.zoom:null;
+}
+function camBotoes(){const box=$('#camLentes');const B=[];
+ CAM.devs.forEach(d=>B.push('<button data-act="camLente" data-id="'+esc(d.id)+'" class="'+(d.id===CAM.dev&&!CAM.zAtivo?'on':'')+'">'+esc(d.rot)+'</button>'));
+ if(CAM.zoom&&!CAM.devs.some(d=>d.rot==='0,5×'))B.unshift('<button data-act="camZoom" class="'+(CAM.zAtivo?'on':'')+'">0,5×</button>');
+ box.innerHTML=B.length>1?B.join(''):'';
+ const d=CAM.devs.find(x=>x.id===CAM.dev);CAM.rot=CAM.zAtivo?'0,5×':(d&&CAM.devs.length>1)?d.rot:'';}
+function camGpsTx(){const c=combinar(15000);const e=$('#camGps');if(!e)return;e.textContent=c?'GPS ±'+Math.round(c.acc)+' m':'GPS aguardando…';e.style.color=!c?'#ffd60a':c.acc<=10?'#5ee08a':c.acc<=25?'#ffd60a':'#ff6b6b'}
+async function camAbrir(){
+ if(!G.last)sensores();
+ $('#camLeg').textContent=fotoLeg||'';CAM.n=0;$('#camN').textContent='0 fotos';CAM.zAtivo=false;
+ $('#camUI').classList.add('on');busy(1,'Abrindo a câmera…');
+ try{let pref=null;try{pref=localStorage.getItem('vr_lente')}catch(e){}
+  await camIniciar(null);await camLista();
+  const alvo=CAM.devs.find(d=>d.rot===pref);if(alvo&&alvo.id!==CAM.dev)await camIniciar(alvo.id);
+  camBotoes();camGpsTx();clearInterval(CAM.tm);CAM.tm=setInterval(camGpsTx,1000);
+ }catch(e){camFechar(true);toast('Não deu para abrir a câmera do app ('+(e.name==='NotAllowedError'?'permissão negada':e.message||e.name)+'). Abrindo a câmera do celular.');pedirFoto(fotoRef,fotoLeg,false,true)}
+ finally{busy(0)}
+}
+function camFechar(semRender){clearInterval(CAM.tm);camPararTracks();$('#camVid').srcObject=null;$('#camUI').classList.remove('on');if(!semRender&&CAM.n){renderParada();toast(CAM.n+(CAM.n===1?' foto salva':' fotos salvas'))}}
+async function camDisparo(){const vid=$('#camVid');if(!CAM.st||!vid.videoWidth){toast('A câmera ainda está abrindo');return}
+ const W=vid.videoWidth,H=vid.videoHeight;const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(vid,0,0,W,H);
+ const fl=$('#camFlash');fl.style.transition='none';fl.style.opacity='.85';requestAnimationFrame(()=>{fl.style.transition='opacity .3s';fl.style.opacity='0'});
+ if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+ const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95));if(!b){toast('Falha ao capturar');return}
+ const f=new File([b],'camera.jpg',{type:'image/jpeg',lastModified:Date.now()});
+ fotoHead=G.head;await receberFotos([f],true);
+}
+/* visor: abrir a foto em tela cheia */
+async function verFoto(id){const f=S.fotos.find(x=>x.id===id);if(!f)return;const u=await thumb(id);if(!u){toast('Arquivo da foto não encontrado neste celular');return}
+ $('#visImg').src=u;$('#visLeg').textContent=f.leg||'';
+ $('#visInfo').textContent=(f.lat!=null?dmsC(f.lat,'N','S')+', '+dmsC(f.lon,'E','W')+(f.acc!=null?' · ±'+Math.round(f.acc)+' m':''):'sem coordenadas')+' · '+cidCurta(f.cid)+' · '+fmtDT(f.dtOrig?Date.parse(f.dtOrig.slice(0,19)):f.ts)+(f.lente?' · lente '+f.lente:'');
+ $('#visor').classList.add('on')}
 const URLS=new Map();
 async function thumb(id){if(URLS.has(id))return URLS.get(id);const b0=await DB.get('fotos',id);if(b0){const u=URL.createObjectURL(b0);URLS.set(id,u);return u}const fm=S.fotos.find(f=>f.id===id);if(fm&&fm.asset){const u='/_blob/'+fm.asset;URLS.set(id,u);return u}const b=null;if(!b)return '';const u=URL.createObjectURL(b);URLS.set(id,u);return u}
 async function hidratar(){for(const im of $$('img[data-f]')){if(!im.src||im.src===location.href)im.src=await thumb(im.dataset.f)}}
@@ -704,7 +799,7 @@ function renderAmostraEdit(){
 }
 
 /* ================= render: parada ================= */
-function phHTML(ref){const l=fotosDe(ref);return l.length?'<div class="ph">'+l.map(f=>'<figure class="'+(f.lat==null||(f.acc!=null&&f.acc>30)?'badgps':'')+'"><img data-f="'+f.id+'" alt="'+esc(f.leg)+'"><figcaption>'+(f.lat!=null?(f.acc!=null?'±'+Math.round(f.acc)+' m · ':'GPS · '):'sem GPS · ')+esc(f.cid||'')+'</figcaption><button class="x" data-act="delf" data-id="'+f.id+'" aria-label="Excluir foto">×</button></figure>').join('')+'</div>':''}
+function phHTML(ref){const l=fotosDe(ref);return l.length?'<div class="ph">'+l.map(f=>'<figure class="'+(f.lat==null||(f.acc!=null&&f.acc>30)?'badgps':'')+'"><img data-f="'+f.id+'" data-act="verf" data-id="'+f.id+'" alt="'+esc(f.leg)+'"><figcaption>'+(f.lat!=null?(f.acc!=null?'±'+Math.round(f.acc)+' m · ':'GPS · '):'sem GPS · ')+esc(f.cid||'')+'</figcaption><button class="x" data-act="delf" data-id="'+f.id+'" aria-label="Excluir foto">×</button></figure>').join('')+'</div>':''}
 function addBtns(ref,leg){return '<div class="addph"><button class="btn p" style="flex:1;min-height:52px" data-act="foto" data-ref="'+esc(ref)+'" data-leg="'+esc(leg)+'">Tirar foto</button><button class="btn" data-act="galeria" data-ref="'+esc(ref)+'" data-leg="'+esc(leg)+'">Da Fototeca</button></div>'+(G.last?'':'<div class="sm" style="margin-top:6px;color:var(--warn)">GPS desligado: ative na aba OS antes de fotografar.</div>')}
 function evHTML(sid,key,e){const r=R(sid),v=(r.ev[key]||{}).r||'',nota=(r.ev[key]||{}).nota||'';
  return '<div class="ev"><h4>'+esc(e.n)+'</h4><div class="sm mut">'+esc(e.cod?e.cod+' · ':'')+esc(e.tipo)+(e.pav?' · '+e.pav+'º pavimento':'')+(e.m!=null?' · medição '+e.m+(e.per===true?' (período)':''):'')+(e.qtd?' · no período '+fmtN(e.per)+' / acum. '+fmtN(e.acum)+' de '+e.qtd:'')+'</div>'+
@@ -850,6 +945,13 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='res'){const r=R(t.dataset.sid);const k=t.dataset.k;r.ev[k]=r.ev[k]||{};r.ev[k].r=r.ev[k].r===t.dataset.v?'':t.dataset.v;save();renderParada()}
  else if(a==='st'){const r=R(t.dataset.sid);r.st=r.st===t.dataset.st?'':t.dataset.st;save();renderParada()}
  else if(a==='foto'||a==='galeria')pedirFoto(t.dataset.ref,t.dataset.leg,a==='galeria');
+ else if(a==='camDisparo')camDisparo();
+ else if(a==='camFechar')camFechar();
+ else if(a==='camNativa'){camFechar(true);if(CAM.n)renderParada();pedirFoto(fotoRef,fotoLeg,false,true)}
+ else if(a==='camLente'){CAM.zAtivo=false;try{await camIniciar(t.dataset.id);const d=CAM.devs.find(x=>x.id===t.dataset.id);try{localStorage.setItem('vr_lente',d?d.rot:'')}catch(e){}}catch(e){toast('Lente indisponível: '+(e.message||e.name))}camBotoes()}
+ else if(a==='camZoom'){const tr=CAM.st&&CAM.st.getVideoTracks()[0];if(!tr||!CAM.zoom)return;CAM.zAtivo=!CAM.zAtivo;try{await tr.applyConstraints({advanced:[{zoom:CAM.zAtivo?CAM.zoom.min:1}]})}catch(e){toast('Este celular não deixou mudar o zoom')}camBotoes()}
+ else if(a==='verf')verFoto(t.dataset.id);
+ else if(a==='visFechar'){$('#visor').classList.remove('on');$('#visImg').src=''}
  else if(a==='delf'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='?';toast('Toque de novo para excluir a foto');setTimeout(()=>{t.dataset.ok='';t.textContent='×'},3000);return}
   const id=t.dataset.id;const fm=S.fotos.find(f=>f.id===id);S.fotos=S.fotos.filter(f=>f.id!==id);await DB.del('fotos',id);if(fm&&fm.asset){try{const A=await capAssets();if(A)await A.delete(fm.asset)}catch(e){}}save();renderParada()}
  else if(a==='kitArq'){$('#kitFile').value='';$('#kitFile').click()}
@@ -864,6 +966,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='limpar'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Toque de novo para apagar tudo';setTimeout(()=>{t.dataset.ok='';t.textContent='Apagar vistoria deste aparelho'},4000);return}
   await DB.clear('fotos');S=NOVO();cur=null;URLS.clear();save();renderAll();toast('Vistoria apagada')}
 });
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CAM.st)camFechar()});
 document.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.act==='ck'){const r=R(t.dataset.sid);r.ck[t.dataset.k]=t.checked;save()}
  if((t.id==='cam'||t.id==='gal')&&fotoRef==='__teste__'){testeGps(t.files[0]);fotoRef=null;return}
