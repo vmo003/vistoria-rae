@@ -384,6 +384,8 @@ label.f{font-size:13px;font-weight:500}
 #salvaErro.on{display:block}
 .snap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line);font-size:14px}.snap span{flex:1}
 .passos{counter-reset:p}
+#v-os>#kitCard.feito{order:2}#kitCard.feito [data-act=kitArq]{background:var(--fill);color:var(--ink);box-shadow:none;min-height:46px!important;font-size:15px}
+#v-os.on{display:flex;flex-direction:column}#v-os>#osAtalho{order:0}#v-os>#kitCard{order:1}#v-os>*{order:3}
 /* ===== v6: acabamento de produto ===== */
 .logo{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#ff9a2e,#ff6a00);box-shadow:0 4px 12px rgba(255,106,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
 .logo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.logo .lp{fill:#fff;stroke:none}
@@ -707,7 +709,7 @@ const G={fixes:[],watch:null,err:null,head:null,wake:null,last:null};
    No iPhone, quem decide se pergunta de novo é o ajuste do Safari; o app mostra o caminho uma única vez. */
 async function estadoPermGPS(){try{if(navigator.permissions&&navigator.permissions.query){const q=await navigator.permissions.query({name:'geolocation'});return q.state}}catch(e){}return 'desconhecido'}
 async function iniciarGPSAuto(){const st=await estadoPermGPS();let on=false;try{on=localStorage.getItem('vr_gpsOn')==='1'}catch(e){}
- if(st==='granted'||on)gpsStart();
+ if(st==='granted'||on||KIT)gpsStart();
  if(on&&st!=='granted'&&IOS){let vis=0;try{vis=+localStorage.getItem('vr_dicaGps')||0}catch(e){}G.dicaGps=true;if(vis<2){try{localStorage.setItem('vr_dicaGps',vis+1)}catch(e){}setTimeout(()=>toast('Para não perguntar mais a localização: Ajustes › Apps › Safari › Localização › Permitir'),2500)}}
  /* tela acesa ao primeiro toque, sem pedir nada */
  const wl=async()=>{try{if('wakeLock' in navigator&&!G.wake){G.wake=await navigator.wakeLock.request('screen')}}catch(e){}};document.addEventListener('pointerdown',wl,{once:true});
@@ -1007,11 +1009,12 @@ function renderSen(){const c=combinar(15000);
 const OSF=[['osNum','num'],['osTit','tit'],['osData','data'],['osCid','cid'],['osRT','rt'],['osCrea','crea'],['osEnd','end']];
 function renderOS(){
  renderSeg();
+ {const kc=$('#kitCard');if(kc)kc.classList.toggle('feito',!!(KIT&&S.eu));}
  {const ab=$('#advBox');const kk=KIT?'1':'0';if(ab&&ab.dataset.k!==kk){ab.open=!KIT;ab.dataset.k=kk}}
  {const el=$('#sorteioInfo');if(el){const U=Object.values(S.units);const ms=[...new Set(U.map(u=>u.mod))].sort();el.innerHTML=S.cfg.seed?'Sorteio aleatório nº <b>'+esc(S.cfg.seed)+'</b>'+(S.cfg.sorteio?' · '+esc(fmtDT(S.cfg.sorteio)):'')+'<br>'+ms.map(m=>{const e=U.filter(u=>u.mod===m&&(S.cfg.tipo==='final'||evElig(u).length)).length,k=U.filter(u=>u.mod===m&&u.sel).length;return esc(modNome(m))+': '+k+' de '+e+' ('+(e?Math.round(k/e*100):0)+'%)'}).join(' · '):''}}
  $('#kitInfo').innerHTML=KIT?'<span class="tag ok">Kit carregado</span> OS '+esc(S.os.num)+' · '+esc(S.os.tit):'<span class="tag warn">Sem kit</span> Abra o arquivo do kit que o Vinícius enviou (WhatsApp ou AirDrop → Salvar em Arquivos).';
  $('#euBox').innerHTML=(S.equipe||[]).length?'<div class="sm" style="margin-bottom:6px"><b>2. Quem é você?</b></div>'+S.equipe.map(m=>'<button class="btn full" style="margin-bottom:8px;text-align:left;justify-content:flex-start;'+(S.eu===m.id?'background:var(--acc);color:#fff;border-color:var(--acc)':'')+'" data-act="eu" data-id="'+esc(m.id)+'"><span><b>'+esc(m.nome)+'</b><br><small>'+esc(m.desc||'')+'</small></span></button>').join('')+(S.eu?'<label class="f">Seu nome (aparece nos registros)<input id="euNome" value="'+esc(S.euNome||membro()?.nome||'')+'"></label>':''):'';
- const px=S.route.find(s=>!feito(s));$('#osAtalho').innerHTML=S.route.length?'<button class="btn p full" style="min-height:64px;font-size:18px;margin-bottom:12px" data-act="ir" data-id="'+esc((px||S.route[0]).id)+'">'+(px?'Ir para a vistoria: '+esc(stopNome(px)):'Vistoria concluída')+'</button>':'';
+ const px=S.route.find(s=>!feito(s));$('#osAtalho').innerHTML=S.route.length&&S.eu?heroHTML(px,S.route.filter(feito).length,S.route.length):'';
  OSF.forEach(([i,k])=>{const el=$('#'+i);if(document.activeElement!==el)el.value=S.os[k]||''});
  $('#cfgPct').value=S.cfg.pct;$('#cfgTipo').value=S.cfg.tipo||'inter';$('#cfgBase').value=S.cfg.base;$('#cfgOrdem').value=S.cfg.ordem;$('#cfgComum').value=S.cfg.comum;
  $('#pasteCond').innerHTML=Object.keys(PLANTA).map(c=>'<option value="'+c+'">'+PLANTA[c].nome+'</option>').join('');
