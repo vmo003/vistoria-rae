@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vistoria RAE">
-<meta name="theme-color" content="#16181d">
+<meta name="theme-color" content="#08172B">
 <title>Vistoria RAE</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -242,7 +242,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 .camBot{padding:10px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
 .lentes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .lentes button{min-width:52px;min-height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:15px;padding:0 12px}
-.lentes button.on{background:#ffd60a;color:#000}
+.lentes button.on{background:#C9974F;color:#000}
 .camRow{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:420px}
 .camRow .lat{width:76px;font-size:13px;text-align:center}
 .disparo{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000}
@@ -299,7 +299,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 /* ===== visual estilo iOS: fundo agrupado, cartões arredondados, barras de vidro (blur + saturação) ===== */
 :root{--bg:light-dark(#f2f2f7,#000);--card:light-dark(#ffffff,#1c1c1e);--card2:light-dark(#f2f2f7,#2c2c2e);--ink:light-dark(#000,#fff);--mut:light-dark(#6e6e73,#98989f);--line:light-dark(rgba(60,60,67,.14),rgba(84,84,88,.6));
  --acc:light-dark(#ff7a00,#ff9f0a);--accs:light-dark(rgba(255,122,0,.12),rgba(255,159,10,.18));--ok:light-dark(#28a745,#30d158);--oks:light-dark(rgba(52,199,89,.14),rgba(48,209,88,.18));
- --warn:light-dark(#c77700,#ffd60a);--warns:light-dark(rgba(255,204,0,.18),rgba(255,214,10,.16));--bad:light-dark(#ff3b30,#ff453a);--bads:light-dark(rgba(255,59,48,.12),rgba(255,69,58,.18));--blue:light-dark(#007aff,#0a84ff);
+ --warn:light-dark(#c77700,#C9974F);--warns:light-dark(rgba(255,204,0,.18),rgba(255,214,10,.16));--bad:light-dark(#ff3b30,#ff453a);--bads:light-dark(rgba(255,59,48,.12),rgba(255,69,58,.18));--blue:light-dark(#007aff,#0a84ff);
  --fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--glass:light-dark(rgba(255,255,255,.62),rgba(36,36,38,.55));--glassb:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.12));
  --sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);--r:22px}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Roboto,sans-serif;letter-spacing:-.01em;padding-bottom:calc(104px + env(safe-area-inset-bottom));
@@ -410,6 +410,34 @@ label.f{font-size:13px;font-weight:500}
 .kpi{position:relative;overflow:hidden}.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc);opacity:.8}
 .tabs a svg{transition:transform .2s}.tabs a.on svg{transform:translateY(-1px) scale(1.06)}
 @media (min-width:700px){main{padding-top:24px}}
+/* ===== cores da VM: azul-escuro #08172B, azul institucional #2A3762, dourado #B4813B, dourado secundário #947B59, branco #FEFEFE ===== */
+:root{--navy:#08172B;--inst:#2A3762;--gold:#B4813B;--gold2:#947B59;--white:#FEFEFE;
+ --bg:light-dark(#F3F4F7,#050D19);--card:light-dark(#FEFEFE,#0D1A2D);--card2:light-dark(#F1F2F6,#132339);--ink:light-dark(#08172B,#FEFEFE);--mut:light-dark(#5B6478,#9AA4B8);
+ --acc:light-dark(#2A3762,#C9974F);--accs:light-dark(rgba(42,55,98,.09),rgba(201,151,79,.16));--blue:light-dark(#2A3762,#C9974F);
+ --fill:light-dark(rgba(42,55,98,.07),rgba(148,163,190,.14));--line:light-dark(rgba(8,23,43,.10),rgba(148,163,190,.18));
+ --glass:light-dark(rgba(254,254,254,.66),rgba(10,22,40,.62))}
+body{background:var(--bg) radial-gradient(1200px 560px at 100% -10%,light-dark(rgba(180,129,59,.10),rgba(180,129,59,.08)),transparent 60%) fixed}
+.btn.p{background:var(--acc);color:light-dark(#FEFEFE,#08172B);box-shadow:0 6px 18px light-dark(rgba(42,55,98,.25),rgba(201,151,79,.22))}
+.logo{background:linear-gradient(145deg,#2A3762,#08172B);box-shadow:0 4px 12px rgba(8,23,43,.35),inset 0 0 0 1px rgba(180,129,59,.55)}
+.logo svg{stroke:#C9974F}.logo .lp{fill:#C9974F}
+.hero{background:linear-gradient(135deg,#2A3762 0%,#16264A 55%,#08172B 100%);box-shadow:0 14px 34px rgba(8,23,43,.32);border:1px solid rgba(180,129,59,.35)}
+.hero::after{background:radial-gradient(rgba(201,151,79,.30),transparent 70%)}
+.herok{color:#D9B47A;opacity:1}
+.ring .rb{stroke:rgba(254,254,254,.18)}.ring .rf{stroke:#C9974F}
+.herostats div{background:rgba(254,254,254,.08);border-color:rgba(201,151,79,.28)}
+.hero .herobtn{background:linear-gradient(180deg,#C9974F,#B4813B);color:#08172B;box-shadow:0 6px 18px rgba(180,129,59,.35)}
+.tabs a.on{background:light-dark(rgba(42,55,98,.10),rgba(201,151,79,.16));color:light-dark(#2A3762,#D9B47A)}
+.kpi::before{background:var(--gold)}
+.olhar{background:linear-gradient(180deg,light-dark(rgba(180,129,59,.10),rgba(180,129,59,.12)),var(--card) 60%)}
+.olic{background:linear-gradient(145deg,#C9974F,#947B59);color:#08172B}
+.stops li.cur .n{background:var(--gold);color:#08172B}
+.prog i{background:linear-gradient(90deg,#2A3762,#B4813B)}
+.lentes button.on{background:#C9974F;color:#08172B}
+.ck input:checked{background:var(--acc);border-color:var(--acc)}
+.ck input:checked::after{border-color:light-dark(#FEFEFE,#08172B)}
+.seg button.on{color:var(--acc)}
+#busy>div::before{border-top-color:var(--gold)}
+
 </style>
 <script>
 {
@@ -929,7 +957,7 @@ function camBotoes(){const box=$('#camLentes');const B=[];
  if(CAM.zoom&&!CAM.devs.some(d=>d.rot==='0,5×'))B.unshift('<button data-act="camZoom" class="'+(CAM.zAtivo?'on':'')+'">0,5×</button>');
  box.innerHTML=B.length>1?B.join(''):'';
  const d=CAM.devs.find(x=>x.id===CAM.dev);CAM.rot=CAM.zAtivo?'0,5×':(d&&CAM.devs.length>1)?d.rot:'';}
-function camGpsTx(){const c=combinar(15000);const e=$('#camGps');if(!e)return;e.textContent=c?'GPS ±'+Math.round(c.acc)+' m':'GPS aguardando…';e.style.color=!c?'#ffd60a':c.acc<=10?'#5ee08a':c.acc<=25?'#ffd60a':'#ff6b6b'}
+function camGpsTx(){const c=combinar(15000);const e=$('#camGps');if(!e)return;e.textContent=c?'GPS ±'+Math.round(c.acc)+' m':'GPS aguardando…';e.style.color=!c?'#C9974F':c.acc<=10?'#5ee08a':c.acc<=25?'#C9974F':'#ff6b6b'}
 async function camAbrir(){
  if(!G.last)gpsStart();
  $('#camLeg').textContent=fotoLeg||'';CAM.n=0;CAM.lote=[];$('#camN').textContent='0 fotos';CAM.zAtivo=false;
