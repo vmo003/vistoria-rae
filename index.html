@@ -39,7 +39,7 @@ textarea{min-height:92px;resize:vertical}
 .pill.ok i{background:var(--ok)}.pill.warn i{background:var(--warn)}.pill.bad i{background:var(--bad)}
 </style>
 <header class="top">
-  <div class="t"><b id="hTit">Vistoria RAE</b><small id="hSub">OS —</small></div>
+  <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11" /><path d="M9 20v-6h6v6"/><circle cx="18" cy="6" r="3" class="lp"/></svg></span><div class="t"><b id="hTit">Vistoria RAE</b><small id="hSub">OS —</small></div>
   <span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
 </header>
 <div id="salvaErro" role="alert"></div>
@@ -384,6 +384,30 @@ label.f{font-size:13px;font-weight:500}
 #salvaErro.on{display:block}
 .snap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line);font-size:14px}.snap span{flex:1}
 .passos{counter-reset:p}
+/* ===== v6: acabamento de produto ===== */
+.logo{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#ff9a2e,#ff6a00);box-shadow:0 4px 12px rgba(255,106,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.logo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.logo .lp{fill:#fff;stroke:none}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:18px;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,#ff8a1f 0%,#ff6a00 45%,#e2481a 100%);box-shadow:0 14px 34px rgba(255,106,0,.28)}
+.hero::after{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.28),transparent 70%);pointer-events:none}
+.herotop{display:flex;gap:14px;align-items:center}
+.ring{width:64px;height:64px;flex:none}.ring .rb{fill:none;stroke:rgba(255,255,255,.25);stroke-width:6}.ring .rf{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:32px 32px}
+.ring text{fill:#fff;font-size:15px;font-weight:700}
+.herotx{flex:1}.herok{opacity:.85;font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+.heron{font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.15;margin:2px 0}.herom{opacity:.85}
+.herostats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 14px}
+.herostats div{background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:.5px solid rgba(255,255,255,.25);border-radius:14px;padding:9px 10px}
+.herostats b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.herostats span{font-size:11px;opacity:.85}
+.hero .herobtn{background:#fff;color:#e2481a;box-shadow:0 6px 16px rgba(0,0,0,.15);font-size:17px;min-height:54px}
+.olhar{background:linear-gradient(180deg,var(--accs),var(--card) 60%)}
+.olhd{display:flex;gap:12px;align-items:center;margin-bottom:10px}.olhd h3{margin:0}
+.olic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:20px;flex:none}
+.olhar ol{margin:0 0 10px;padding-left:20px}.olhar li{margin:6px 0;font-size:15px}
+.olreg{background:var(--fill);border-radius:12px;padding:10px 12px}
+.bkcard{display:flex;gap:12px;align-items:center;background:var(--warns)}.bkcard>div{flex:1}
+.stophd h2{font-size:26px}
+.kpi{position:relative;overflow:hidden}.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc);opacity:.8}
+.tabs a svg{transition:transform .2s}.tabs a.on svg{transform:translateY(-1px) scale(1.06)}
+@media (min-width:700px){main{padding-top:24px}}
 </style>
 <script>
 {
@@ -502,6 +526,8 @@ async function gravarLocal(){
  espelho();pontoRestauracao();renderSave()}
 function mostraErro(){const el=$('#salvaErro');if(!el)return;el.classList.toggle('on',!!salvaErro);el.textContent=salvaErro?'Não consegui salvar no celular ('+salvaErro+'). Não feche o app; tentando de novo… Se continuar, libere espaço no aparelho e toque em Relatório › Gerar pacote para guardar uma cópia.':''}
 function renderSave(){const d=$('#saveDot');if(!d)return;const p=pendente&&S.upd>(salvoLocal||0);d.className=salvaErro?'err':p?'pend':'';d.querySelector('span').textContent=salvaErro?'Erro ao salvar':'';d.title=salvaErro?'Erro ao salvar':p?'Salvando…':'Tudo salvo neste celular'}
+let avisouEspaco=0;async function checarEspaco(){try{const e=await navigator.storage.estimate();const livre=(e.quota-e.usage)/1048576;if(livre<300&&Date.now()-avisouEspaco>600000){avisouEspaco=Date.now();toast('Pouco espaço livre para o app ('+Math.round(livre)+' MB). Salve as fotos na galeria e envie o pacote.')}}catch(e){}}
+setInterval(checarEspaco,120000);
 async function pedirPersistencia(){try{if(navigator.storage&&navigator.storage.persist){const ja=await navigator.storage.persisted();return ja||await navigator.storage.persist()}}catch(e){}return false}
 async function renderSeg(){const el=$('#segInfo');if(!el)return;let per=false,est=null;try{per=navigator.storage&&await navigator.storage.persisted()}catch(e){}try{est=navigator.storage&&await navigator.storage.estimate()}catch(e){}
  const pg=pendGal().length;
@@ -677,6 +703,16 @@ function feito(s){const r=S.res[s.id];
 
 /* ================= GPS / sensores ================= */
 const G={fixes:[],watch:null,err:null,head:null,wake:null,last:null};
+/* permissão de localização: o app guarda que o GPS foi ativado e religa sozinho ao abrir.
+   No iPhone, quem decide se pergunta de novo é o ajuste do Safari; o app mostra o caminho uma única vez. */
+async function estadoPermGPS(){try{if(navigator.permissions&&navigator.permissions.query){const q=await navigator.permissions.query({name:'geolocation'});return q.state}}catch(e){}return 'desconhecido'}
+async function iniciarGPSAuto(){const st=await estadoPermGPS();let on=false;try{on=localStorage.getItem('vr_gpsOn')==='1'}catch(e){}
+ if(st==='granted'||on)gpsStart();
+ if(on&&st!=='granted'&&IOS){let vis=0;try{vis=+localStorage.getItem('vr_dicaGps')||0}catch(e){}G.dicaGps=true;if(vis<2){try{localStorage.setItem('vr_dicaGps',vis+1)}catch(e){}setTimeout(()=>toast('Para não perguntar mais a localização: Ajustes › Apps › Safari › Localização › Permitir'),2500)}}
+ /* tela acesa ao primeiro toque, sem pedir nada */
+ const wl=async()=>{try{if('wakeLock' in navigator&&!G.wake){G.wake=await navigator.wakeLock.request('screen')}}catch(e){}};document.addEventListener('pointerdown',wl,{once:true});
+ document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&G.wake)try{G.wake=await navigator.wakeLock.request('screen')}catch(e){}});
+ try{const q=navigator.permissions&&await navigator.permissions.query({name:'geolocation'});if(q)q.onchange=()=>{if(q.state==='granted')gpsStart();renderSen&&$('#senInfo')&&renderSen()}}catch(e){}}
 function gpsStart(){
  if(!('geolocation' in navigator)){G.err='Este navegador não tem GPS.';renderHdr();return}
  if(G.watch!==null)return;
@@ -694,7 +730,7 @@ const esperar=ms=>new Promise(r=>setTimeout(r,ms));
 async function melhorFix(){let c=combinar();if(c&&c.acc<=8)return c;for(let i=0;i<12;i++){await esperar(500);const d=combinar(20000);if(d&&(!c||d.acc<c.acc))c=d;if(c&&c.acc<=8)break}return c||combinar(90000)}
 function onOri(e){let h=null;if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;else if(e.absolute&&typeof e.alpha==='number')h=(360-e.alpha)%360;if(h!=null){G.head=h;if($('#guideArrow'))guia()}}
 async function sensores(){
- gpsStart();
+ try{localStorage.setItem('vr_gpsOn','1')}catch(e){}gpsStart();
  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r==='granted')addEventListener('deviceorientation',onOri)}else{addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri)}}catch(e){}
  try{if('wakeLock' in navigator){G.wake=await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&G.wake)try{G.wake=await navigator.wakeLock.request('screen')}catch(e){}})}}catch(e){}
  renderHdr();renderSen();
@@ -893,7 +929,7 @@ function camBotoes(){const box=$('#camLentes');const B=[];
  const d=CAM.devs.find(x=>x.id===CAM.dev);CAM.rot=CAM.zAtivo?'0,5×':(d&&CAM.devs.length>1)?d.rot:'';}
 function camGpsTx(){const c=combinar(15000);const e=$('#camGps');if(!e)return;e.textContent=c?'GPS ±'+Math.round(c.acc)+' m':'GPS aguardando…';e.style.color=!c?'#ffd60a':c.acc<=10?'#5ee08a':c.acc<=25?'#ffd60a':'#ff6b6b'}
 async function camAbrir(){
- if(!G.last)sensores();
+ if(!G.last)gpsStart();
  $('#camLeg').textContent=fotoLeg||'';CAM.n=0;CAM.lote=[];$('#camN').textContent='0 fotos';CAM.zAtivo=false;
  $('#camUI').classList.add('on');busy(1,'Abrindo a câmera…');
  try{let pref=null;try{pref=localStorage.getItem('vr_lente')}catch(e){}
@@ -925,7 +961,7 @@ async function salvarGaleria(lista,arqs){
  lista=lista.filter(Boolean);if(!lista.length){toast('Nenhuma foto para salvar');return false}
  if(!arqs&&lista.every(f=>BLOBS.has(f.id)))arqs=lista.map(arqSync);
  arqs=arqs||(await Promise.all(lista.map(arqFoto)));const L=[],F=[];arqs.forEach((a,i)=>{if(a){L.push(lista[i]);F.push(a)}});if(!F.length){toast('Arquivos não encontrados');return false}
- const marcar=()=>{L.forEach(f=>f.gal=Date.now());save();atualizaGal()};
+ const marcar=()=>{L.forEach(f=>f.gal=Date.now());save();atualizaGal();setTimeout(podarMem,500)};
  if(IOS&&navigator.canShare&&navigator.canShare({files:F})){
   try{await navigator.share({files:F});marcar();toast(F.length>1?F.length+' fotos enviadas para a galeria':'Foto enviada para a galeria');return true}
   catch(e){if(e.name==='AbortError'){toast('Cancelado. Para salvar, toque em “Salvar '+(F.length>1?F.length+' imagens':'imagem')+'”.');return false}
@@ -950,7 +986,9 @@ async function verFoto(id,armar){const f=S.fotos.find(x=>x.id===id);if(!f)return
  $('#visor').classList.add('on')}
 async function apagarFoto(id){const fm=S.fotos.find(f=>f.id===id);S.fotos=S.fotos.filter(f=>f.id!==id);try{await DB.del('fotos',id)}catch(e){}BLOBS.delete(id);if(URLS.has(id)){try{URL.revokeObjectURL(URLS.get(id))}catch(e){}URLS.delete(id)}save();if($('#v-parada').classList.contains('on'))renderParada();atualizaGal();toast('Foto apagada do app'+(fm&&fm.gal?' (a cópia na galeria do celular continua lá)':''))}
 const URLS=new Map();
-async function thumb(id){if(URLS.has(id))return URLS.get(id);const b0=await DB.get('fotos',id);if(b0){const u=URL.createObjectURL(b0);URLS.set(id,u);return u}const fm=S.fotos.find(f=>f.id===id);if(fm&&fm.asset){const u='/_blob/'+fm.asset;URLS.set(id,u);return u}const b=null;if(!b)return '';const u=URL.createObjectURL(b);URLS.set(id,u);return u}
+function podarMem(){try{if(URLS.size>90){const vis=new Set($$('img[data-f]').map(i=>i.dataset.f));for(const[k,u]of URLS){if(URLS.size<=60)break;if(!vis.has(k)){URL.revokeObjectURL(u);URLS.delete(k)}}}
+ if(BLOBS.size>40){const salvas=S.fotos.filter(f=>f.gal).map(f=>f.id);for(const k of salvas){if(BLOBS.size<=25)break;BLOBS.delete(k)}}}catch(e){}}
+async function thumb(id){if(URLS.has(id))return URLS.get(id);podarMem();const b0=await DB.get('fotos',id);if(b0){const u=URL.createObjectURL(b0);URLS.set(id,u);return u}const fm=S.fotos.find(f=>f.id===id);if(fm&&fm.asset){const u='/_blob/'+fm.asset;URLS.set(id,u);return u}const b=null;if(!b)return '';const u=URL.createObjectURL(b);URLS.set(id,u);return u}
 async function hidratar(){for(const im of $$('img[data-f]')){if(!im.src||im.src===location.href)im.src=await thumb(im.dataset.f)}}
 
 /* ================= render: cabeçalho ================= */
@@ -963,7 +1001,7 @@ function renderHdr(){
 }
 function renderSen(){const c=combinar(15000);
  $('#senInfo').innerHTML=(G.err?'<div class="note">'+esc(G.err)+'</div>':'')+'<div class="row" style="margin-bottom:6px"><span class="tag '+(c?(c.acc<=10?'ok':'warn'):'')+'">GPS '+(c?'±'+Math.round(c.acc)+' m · '+c.n+' leituras':'desligado')+'</span><span class="tag '+(G.head!=null?'ok':'')+'">Bússola '+(G.head!=null?Math.round(G.head)+'° '+card8(G.head):'—')+'</span><span class="tag '+(G.wake?'ok':'')+'">Tela acesa '+(G.wake?'sim':'—')+'</span></div>'+
- '<div class="row"><span class="tag ok">Tudo fica salvo neste celular, mesmo sem internet</span></div>'}
+ '<div class="row"><span class="tag ok">Tudo fica salvo neste celular, mesmo sem internet</span></div>'+(IOS?'<div class="note i" style="margin-top:10px"><b>iPhone pedindo a localização toda vez?</b> Ajuste uma vez só: <b>Ajustes › Apps › Safari › Localização › Permitir</b>. Confira também <b>Ajustes › Privacidade › Serviços de Localização › Sites do Safari › Durante o Uso</b>, com <b>Localização Precisa</b> ligada.</div>':'')}
 
 /* ================= render: OS ================= */
 const OSF=[['osNum','num'],['osTit','tit'],['osData','data'],['osCid','cid'],['osRT','rt'],['osCrea','crea'],['osEnd','end']];
@@ -992,10 +1030,22 @@ function kpisHTML(){
  return Object.keys(S.pls).sort().map(mk=>{const us=Object.values(S.units).filter(u=>u.mod===mk);const el=us.filter(u=>evElig(u).length).length,n=Math.ceil(el*S.cfg.pct/100),sel=us.filter(u=>u.sel).length,vis=us.filter(u=>u.sel&&S.res['u:'+u.id]&&S.res['u:'+u.id].st).length;
   return '<div class="kpi"><span>'+esc(modNome(mk))+'</span><b>'+vis+'<small class="sm mut"> / '+sel+'</small></b><span>vistoriadas · mín. '+n+' de '+el+' c/ evento</span></div>'}).join('');
 }
+/* previsão de término com base no ritmo real da equipe (tempo médio por parada, incluindo o deslocamento) */
+function previsao(){const fe=S.route.filter(feito);const ts=fe.map(s=>S.res[s.id]).filter(r=>r&&r.t0&&r.t1).map(r=>[r.t0,r.t1]).sort((a,b)=>a[0]-b[0]);
+ const falt=S.route.filter(s=>!feito(s));const base={u:6,b:4,ch:10,c:8,in:5};
+ let porParada=null;if(ts.length>=3){const span=(ts[ts.length-1][1]-ts[0][0])/60000;porParada=span/ts.length}
+ const min=falt.reduce((a,s)=>a+(porParada!=null?Math.min(30,Math.max(2,porParada)):(base[s.t]||5)),0);
+ const fim=new Date(Date.now()+min*60000);return {min:Math.round(min),fim,ritmo:porParada}}
+function heroHTML(px,ok,tot){const pr=previsao();const pct=Math.round(ok/tot*100);const C=2*Math.PI*26;
+ const mod=px&&px.mod?modNome(px.mod):'';const cond=px?PLANTA[px.c].nome:'';
+ return '<div class="hero"><div class="herotop"><svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="rb"/><circle cx="32" cy="32" r="26" class="rf" stroke-dasharray="'+(C*pct/100)+' '+C+'"/><text x="32" y="37" text-anchor="middle">'+pct+'%</text></svg>'+
+  '<div class="herotx"><div class="sm herok">'+(px?(ok?'Próxima parada':'Primeira parada'):'Roteiro concluído')+'</div><div class="heron">'+(px?esc(stopNome(px)):'Tudo feito')+'</div><div class="sm herom">'+esc(px&&px.t==='ch'?'Fotos gerais e verificações':[cond,mod].filter(Boolean).join(' · '))+'</div></div></div>'+
+  '<div class="herostats"><div><b>'+ok+'/'+tot+'</b><span>paradas</span></div><div><b>'+(px?(pr.min>=60?Math.floor(pr.min/60)+'h'+pad2(pr.min%60):pr.min+' min'):'—')+'</b><span>restante</span></div><div><b>'+(px?pad2(pr.fim.getHours())+':'+pad2(pr.fim.getMinutes()):'—')+'</b><span>término previsto</span></div></div>'+
+  '<button class="btn p full herobtn" data-act="'+(px?'ir':'irRel')+'" data-id="'+esc(px?px.id:'')+'">'+(px?(ok?'Continuar':'Começar')+' →':'Ver relatório →')+'</button></div>'}
 function renderRoteiro(){
  {const cs=[...new Set(S.route.map(x=>x.c))];if(cs.length&&!cs.includes(mapC))mapC=cs[0]}
  const px=S.route.find(s=>!feito(s));const tot=S.route.length,ok=S.route.filter(feito).length;
- $('#proximo').innerHTML=tot?'<button class="btn p full" style="min-height:64px;font-size:18px;margin-bottom:6px" data-act="ir" data-id="'+esc(px?px.id:S.route[tot-1].id)+'">'+(px?(ok?'Continuar: ':'Começar: ')+esc(stopNome(px)):'Roteiro concluído — ver relatório')+'</button><div class="prog"><i style="width:'+(ok/tot*100)+'%"></i></div><div class="sm mut" style="margin-bottom:12px">'+ok+' de '+tot+' paradas feitas</div>':'';
+ $('#proximo').innerHTML=tot?heroHTML(px,ok,tot):'';
  $('#kpis').innerHTML=kpisHTML();
  $('#mapCond').innerHTML=Object.keys(PLANTA).map(c=>'<button data-act="mapc" data-c="'+c+'" class="'+(mapC===c?'on':'')+'">'+PLANTA[c].nome.replace('GRAN ','')+'</button>').join('');
  desenharMapa();
@@ -1041,6 +1091,11 @@ function renderAmostraEdit(){
 /* ================= render: parada ================= */
 function phHTML(ref){const l=fotosDe(ref);return l.length?'<div class="ph">'+l.map(f=>'<figure class="'+(f.lat==null||(f.acc!=null&&f.acc>30)?'badgps':'')+'"><img data-f="'+f.id+'" data-act="verf" data-id="'+f.id+'" alt="'+esc(f.leg)+'"><figcaption>'+(f.lat!=null?(f.acc!=null?'±'+Math.round(f.acc)+' m · ':'GPS · '):'sem GPS · ')+esc(f.cid||'')+'</figcaption><button class="x" data-act="delf" data-id="'+f.id+'" aria-label="Apagar foto">×</button></figure>').join('')+'</div>':''}
 function addBtns(ref,leg){return '<div class="addph"><button class="btn p" style="flex:1;min-height:52px" data-act="foto" data-ref="'+esc(ref)+'" data-leg="'+esc(leg)+'">Tirar foto</button><button class="btn" data-act="galeria" data-ref="'+esc(ref)+'" data-leg="'+esc(leg)+'">Da Fototeca</button></div>'+(G.last?'':'<div class="sm" style="margin-top:6px;color:var(--warn)">GPS desligado: ative na aba OS antes de fotografar.</div>')}
+/* resumo inteligente do que conferir na unidade: eventos do período, pontos-chave de cada checklist e a regra de atesto */
+function oqueOlhar(u){const ev=evElig(u);if(!ev.length)return '';const L=[];
+ const vistos=new Set();ev.forEach(e=>{let it=(ckDe(e.n)[0]||'');if(it.length>90)it=it.slice(0,88).replace(/[ ,;·]+[^ ]*$/,'')+'…';const rep=vistos.has(it);vistos.add(it);L.push('<li><b>'+esc(e.n)+'</b>'+(e.pav?' <span class="mut">('+e.pav+'º pav.)</span>':'')+(it&&!rep?'<br><span class="mut">'+esc(it)+'</span>':'')+'</li>')});
+ const r=R('u:'+u.id),fe=ev.filter((e,i)=>(r.ev['e'+i+'|'+e.n]||{}).r).length;
+ return '<div class="card olhar"><div class="olhd"><span class="olic">◎</span><div><h3>O que olhar aqui</h3><div class="sm mut">'+ev.length+(ev.length>1?' eventos':' evento')+' no período · '+fe+' avaliado'+(fe===1?'':'s')+'</div></div></div><ol>'+L.join('')+'</ol><div class="sm olreg">Só marque <b>Conforme</b> se o serviço estiver 100% concluído — evento não é fracionado (COT 091, 3.6.1.3.1). Faltou algo: <b>Incompleto</b> + o que falta + foto.</div></div>'}
 function evHTML(sid,key,e){const r=R(sid),v=(r.ev[key]||{}).r||'',nota=(r.ev[key]||{}).nota||'';
  return '<div class="ev"><h4>'+esc(e.n)+'</h4><div class="sm mut">'+esc(e.cod?e.cod+' · ':'')+esc(e.tipo)+(e.pav?' · '+e.pav+'º pavimento':'')+(e.m!=null?' · medição '+e.m+(e.per===true?' (período)':''):'')+(e.qtd?' · no período '+fmtN(e.per)+' / acum. '+fmtN(e.acum)+' de '+e.qtd:'')+'</div>'+
  '<ul class="ck">'+ckDe(e.n).map((t,i)=>'<li><input type="checkbox" data-act="ck" data-sid="'+esc(sid)+'" data-k="'+esc(key+'#'+i)+'" '+(r.ck[key+'#'+i]?'checked':'')+'><span>'+esc(t)+'</span></li>').join('')+'</ul>'+
@@ -1051,12 +1106,13 @@ function guia(){if(!cur||!cur.xy)return;const T=ajuste(),c=combinar(15000),a=$('
  const p=toM(c.lat,c.lon),q=planta2m(T,cur.xy),dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy),brg=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
  a.style.transform='rotate('+((G.head!=null?brg-G.head:brg))+'deg)';$('#guideD').textContent=d<6?'Você chegou':Math.round(d)+' m · '+card8(brg);$('#guideT').textContent=G.head!=null?'seta relativa à direção do aparelho':'seta relativa ao norte (ative a bússola)'}
 function renderParada(){
- const el=$('#parada');
+ const el=$('#parada');const bkAviso=(S.bkN||0)>=15;
  if(!cur){const prox=S.route.find(s=>!feito(s));if(prox)cur=prox}
  if(!cur){el.innerHTML='<div class="card"><h2>Nenhuma parada</h2><p class="mut">Gere a amostra e o roteiro na aba OS.</p></div>';renderHdr();return}
  const s=cur,idx=S.route.findIndex(x=>x.id===s.id),prev=S.route[idx-1],next=S.route[idx+1],r=R(s.id);
  let h='<div class="stophd"><div class="tx"><div class="sm mut">Parada '+(idx+1)+' de '+S.route.length+' · '+PLANTA[s.c].nome+'</div><h2>'+esc(stopNome(s))+'</h2></div>'+(feito(s)?'<span class="tag ok">feita</span>':'')+'</div>';
  h+='<div class="nav"><button class="btn" data-act="nav" data-d="-1" '+(prev?'':'disabled')+'>‹ Anterior</button><button class="btn p" data-act="nav" data-d="1" '+(next?'':'disabled')+'>Próxima ›</button></div>';
+ if(bkAviso)h+='<div class="card bkcard"><div><b>Hora da cópia de segurança</b><div class="sm">'+S.bkN+' paradas desde a última. Mande a cópia das anotações no WhatsApp (as fotos já estão na galeria). Leva 10 segundos.</div></div><button class="btn p" data-act="copiaLeve">Enviar cópia</button></div>';
  h+=guiaHTML(s);
  if(s.t==='ch'){
   h+='<div class="card"><h3>Fotos obrigatórias</h3>'+GERAIS.map(([k,n,d])=>'<div class="slot"><div class="hd"><b>'+esc(n)+'</b>'+(fotosDe(s.id+'|'+k).length?'<span class="tag ok">ok</span>':'<span class="tag warn">falta</span>')+'</div><div class="sm mut" style="margin-bottom:8px">'+esc(d)+'</div>'+phHTML(s.id+'|'+k)+addBtns(s.id+'|'+k,n+' — '+PLANTA[s.c].nome)+'</div>').join('')+'</div>';
@@ -1072,7 +1128,8 @@ function renderParada(){
  }
  if(s.t==='u'){
   const u=S.units[s.id.slice(2)];
-  h+='<div class="card"><h3>O que verificar</h3><div class="note i">'+GERAL_UN.map(esc).join('<br>')+'</div>'+evElig(u).map((e,i)=>evHTML(s.id,'e'+i+'|'+e.n,e)).join('')+
+  h+=oqueOlhar(u);
+  h+='<div class="card"><h3>Checklist completo</h3><div class="note i">'+GERAL_UN.map(esc).join('<br>')+'</div>'+evElig(u).map((e,i)=>evHTML(s.id,'e'+i+'|'+e.n,e)).join('')+
    (S.cfg.base==='per'&&u.ev.length>evElig(u).length?'<details><summary class="sm">Eventos de medições anteriores ('+(u.ev.length-evElig(u).length)+')</summary><p class="sm mut">'+u.ev.filter(e=>!e.per).map(e=>esc(e.n)+' (med. '+e.m+')').join(' · ')+'</p></details>':'')+'</div>';
   h+='<div class="card"><h3>Fotos da unidade</h3>'+phHTML(s.id)+addBtns(s.id,'Apto '+u.un+' · Bloco '+u.bl+'-'+PLANTA[u.c].sufixo+' — '+PLANTA[u.c].nome)+'</div>';
   h+='<div class="card"><h3>Ajuste da amostra</h3><div class="row"><button class="btn sm" data-act="force" data-id="'+esc(u.id)+'">'+(u.force==='in'?'Inclusão forçada (tocar: excluir)':u.force==='out'?'Excluída (tocar: automático)':'Automática (tocar: forçar)')+'</button></div></div>';
@@ -1124,8 +1181,8 @@ function renderRel(){
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
 function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date();const tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
- for(const f of files){const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
-  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);parts.push(h.buffer,nm,f.data);
+ for(const f of files){const nm=enc.encode(f.name),crc=f.blob?f.crc:crc32(f.data),sz=f.blob?f.blob.size:f.data.length;
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);parts.push(h.buffer,nm,f.blob||f.data);
   const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cd.push(c.buffer,nm);off+=30+nm.length+sz}
  const cs=cd.reduce((s,p)=>s+p.byteLength,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new Blob([...parts,...cd,e.buffer],{type:'application/zip'})}
@@ -1152,14 +1209,22 @@ function resumoTXT(D){let t='VISTORIA RAE — OS '+D.os.num+'\n'+D.os.tit+'\nDat
  t+='\n';for(const p of D.paradas){t+=p.ordem+'. '+p.local+(p.status?' ['+p.status+']':'')+'\n';if(p.eventos_pls)t+='   PLS: '+p.eventos_pls.map(x=>x.evento).join('; ')+'\n';for(const r of p.resultados)t+='   - '+r.evento+': '+r.resultado+(r.nota?' — '+r.nota:'')+'\n';if(p.constatacao)t+='   Constatado: '+p.constatacao.replace(/\n/g,' ')+'\n';if(p.fotos.length)t+='   Fotos: '+p.fotos.map(a=>a.split('/')[1]).join(', ')+'\n'}
  return t}
 let pac=null;
+/* cópia leve: só as anotações e o relatório (sem fotos), para mandar várias vezes ao dia */
+async function copiaLeve(){try{const fot=nomearFotos(),D=dadosRel(fot);const est={eu:S.eu,euNome:S.euNome||'',os:S.os.num,res:S.res,fotos:S.fotos,cfg:S.cfg,sel:compacto().sel,gerado:new Date().toISOString(),tipo:'copia_anotacoes'};
+ const txt=JSON.stringify({estado:est,dados:D});const d=new Date();const nome='Copia_anotacoes_'+slug(S.euNome||membro()?.nome||'equipe')+'_'+pad2(d.getHours())+'h'+pad2(d.getMinutes())+'.json';
+ const f=new File([txt],nome,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nome})}
+ else{const u=URL.createObjectURL(f);const el=document.createElement('a');el.href=u;el.download=nome;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+ S.bkN=0;S.bkUlt=Date.now();save();if($('#v-parada').classList.contains('on'))renderParada();toast('Cópia enviada')}
+ catch(e){if(e.name==='AbortError')toast('Cópia cancelada');else toast('Não deu para enviar a cópia: '+(e.message||e))}}
 async function gerarPacote(){
  busy(1,'Montando o pacote…');
  try{const fot=nomearFotos(),D=dadosRel(fot),enc=new TextEncoder(),files=[];
-  for(const o of fot){let b=null;if(o.f.asset){try{const r=await fetch('/_blob/'+o.f.asset);if(r.ok)b=await r.blob()}catch(e){}}if(!b)b=await DB.get('fotos',o.f.id);if(b)files.push({name:o.arq,data:new Uint8Array(await b.arrayBuffer())})}
+  let nf=0;for(const o of fot){let b=null;if(o.f.asset){try{const r=await fetch('/_blob/'+o.f.asset);if(r.ok)b=await r.blob()}catch(e){}}if(!b)b=await DB.get('fotos',o.f.id);if(b){const crc=crc32(new Uint8Array(await b.arrayBuffer()));files.push({name:o.arq,blob:b,crc})}nf++;if(nf%10===0){$('#busyTx').textContent='Montando o pacote… '+nf+' de '+fot.length+' fotos';await esperar(0)}}
   files.push({name:'relatorio.html',data:enc.encode(relHTML(D))},{name:'dados_vistoria.json',data:enc.encode(JSON.stringify(D,null,1))},{name:'resumo_sisme.txt',data:enc.encode(resumoTXT(D))});
   files.push({name:'estado_bruto.json',data:enc.encode(JSON.stringify({eu:S.eu,euNome:S.euNome||'',os:S.os.num,res:S.res,fotos:S.fotos,gerado:new Date().toISOString()}))});
   const z=zip(files),nome='Vistoria_'+slug(S.euNome||membro()?.nome||'equipe')+'_'+slug(S.os.num)+'_'+(S.os.data||hoje())+'.zip';
-  pac={blob:z,nome,file:new File([z],nome,{type:'application/zip'})};
+  pac={blob:z,nome,file:new File([z],nome,{type:'application/zip'})};S.bkN=0;S.bkUlt=Date.now();save();
   if(pac.url)URL.revokeObjectURL(pac.url);pac.url=URL.createObjectURL(z);
   const DL=null;$('#pacOut').innerHTML='<div class="note i"><b>'+esc(nome)+'</b> · '+(z.size/1048576).toFixed(1).replace('.',',')+' MB · '+fot.length+' fotos</div>'+'<button class="btn g full" style="min-height:56px" data-act="share">Enviar para o Vinícius (WhatsApp / AirDrop)</button><a class="btn full" style="margin-top:8px;text-decoration:none" href="'+pac.url+'" download="'+esc(nome)+'">Salvar em Arquivos</a>';
  }catch(e){toast('Erro: '+(e.message||e))}finally{busy(0)}
@@ -1180,9 +1245,10 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='mapc'){mapC=t.dataset.c;renderRoteiro()}
  else if(a==='zoom'){zoom=Math.min(4,Math.max(1,zoom+(+t.dataset.z)*0.75));desenharMapa()}
  else if(a==='ir')ir(t.dataset.id);
+ else if(a==='irRel')location.hash='#rel';
  else if(a==='force'){const u=S.units[t.dataset.id];u.force=u.force===''?'in':u.force==='in'?'out':'';amostrar();save();if($('#v-parada').classList.contains('on'))renderParada();else renderRoteiro()}
  else if(a==='nav'){const i=S.route.findIndex(x=>x.id===cur.id)+(+t.dataset.d);if(S.route[i])ir(S.route[i].id)}
- else if(a==='concluir'){const r=R(cur.id);r.t1=Date.now();if(!r.t0)r.t0=r.t1;if((cur.t==='u'||cur.t==='b'||cur.t==='in')&&!r.st)r.st='vistoriada';save();const i=S.route.findIndex(x=>x.id===cur.id);const nx=S.route.slice(i+1).find(x=>!feito(x))||S.route[i+1];if(nx){ir(nx.id);toast('Salvo. Próxima: '+stopNome(nx))}else{toast('Roteiro concluído');location.hash='#rel'}}
+ else if(a==='concluir'){const r=R(cur.id);r.t1=Date.now();if(cur.t==='u'||cur.t==='b'||cur.t==='ch'||cur.t==='c'||cur.t==='in')S.bkN=(S.bkN||0)+1;if(!r.t0)r.t0=r.t1;if((cur.t==='u'||cur.t==='b'||cur.t==='in')&&!r.st)r.st='vistoriada';save();const i=S.route.findIndex(x=>x.id===cur.id);const nx=S.route.slice(i+1).find(x=>!feito(x))||S.route[i+1];if(nx){ir(nx.id);toast('Salvo. Próxima: '+stopNome(nx))}else{toast('Roteiro concluído');location.hash='#rel'}}
  else if(a==='res'){const r=R(t.dataset.sid);const k=t.dataset.k;r.ev[k]=r.ev[k]||{};r.ev[k].r=r.ev[k].r===t.dataset.v?'':t.dataset.v;save();renderParada()}
  else if(a==='st'){const r=R(t.dataset.sid);r.st=r.st===t.dataset.st?'':t.dataset.st;save();renderParada()}
  else if(a==='foto'||a==='galeria')pedirFoto(t.dataset.ref,t.dataset.leg,a==='galeria');
@@ -1207,6 +1273,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='testegps'){fotoRef='__teste__';fotoGal=true;$('#gal').value='';$('#gal').click()}
  else if(a==='calib')calibrarAqui(cur.t==='ch'?PLANTA[cur.c].guarita:cur.xy,t.dataset.nome);
  else if(a==='pacote')gerarPacote();
+ else if(a==='copiaLeve')copiaLeve();
  else if(a==='share'){if(!pac)return;try{if(navigator.canShare&&navigator.canShare({files:[pac.file]}))await navigator.share({files:[pac.file],title:pac.nome});else toast('Use “Salvar em Arquivos” e envie pelo WhatsApp.')}catch(e){if(e.name!=='AbortError')toast('Use “Salvar em Arquivos” e envie pelo WhatsApp.')}}
  else if(a==='copyjson'){try{const D=dadosRel(nomearFotos());await navigator.clipboard.writeText(JSON.stringify(D));toast('Dados copiados')}catch(e){toast('Não foi possível copiar')}}
  else if(a==='limpar'){const pg=pendGal().length;if(pg&&t.dataset.f!=='1'){toast(pg+' foto(s) ainda sem cópia na galeria. Salve antes (botão de fotos no topo). Toque de novo em 5 s para apagar mesmo assim.');t.dataset.f='1';setTimeout(()=>{t.dataset.f=''},5000);return}
@@ -1239,10 +1306,12 @@ setInterval(()=>{renderHdr();if($('#v-os').classList.contains('on'))renderSen()}
 (async()=>{await DB.open();try{const k=await DB.get('kv','kit');if(k)aplicarConstantes(k)}catch(e){}let okEstado=false;try{const s=await DB.get('kv','state');if(s&&s.v===1){S=Object.assign(NOVO(),s);okEstado=true}}catch(e){}
  try{const m=JSON.parse(localStorage.getItem('vr_espelho')||'null');if(m&&KIT&&(!okEstado||(m.upd||0)>(S.upd||0))){S=Object.assign(NOVO(),{os:{...KIT.os},cfg:{...KIT.cfg},pls:KIT.pls,units:JSON.parse(JSON.stringify(KIT.units)),bev:KIT.bev,equipe:KIT.equipe||[]});aplicarCompacto(m);S.upd=m.upd;setTimeout(()=>{save();toast('Anotações recuperadas da cópia de segurança')},800)}}catch(e){}
  if(KIT)S.route=rota();pedirPersistencia();
- if(S.cur)cur=S.route.find(x=>x.id===S.cur)||null;renderAll();atualizaGal();renderSave();gpsStart();
+ if(S.cur)cur=S.route.find(x=>x.id===S.cur)||null;renderAll();atualizaGal();renderSave();iniciarGPSAuto();
  const t=setTimeout(()=>{if(dbOk===null){dbOk=false;renderHdr()}},12000);
 
  clearTimeout(t);renderHdr();capAssets();capDL()})();
+addEventListener('error',e=>{try{console.error(e.error||e.message);salvarJa();toast('Algo deu errado, mas seus dados estão salvos. Continue normalmente.')}catch(x){}});
+addEventListener('unhandledrejection',e=>{try{console.error(e.reason);salvarJa()}catch(x){}});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 window.__VR={parsePLS,amostrar,rota,tsp,zip,crc32,docsDoEstado,get S(){return S},set S(v){S=v},aplicarPLS};
 }
