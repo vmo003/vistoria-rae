@@ -43,6 +43,7 @@ textarea{min-height:92px;resize:vertical}
   <span class="pill crono" id="cronoPill" hidden title="Tempo da vistoria" data-act="cronoZerar"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>00:00:00</span></span><span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
 </header>
 <div id="salvaErro" role="alert"></div>
+<div id="novaVer"><span><b>Nova versão disponível</b><br><small>Suas fotos e anotações continuam.</small></span><button class="btn p sm" data-act="atualizarApp">Atualizar agora</button></div>
 
 <style>
 main{max-width:760px;margin:0 auto;padding:14px 14px 30px}
@@ -73,6 +74,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
     <div id="euBox" style="margin-top:12px"></div>
   </div>
   <div id="osAtalho"></div>
+  <div class="verApp" id="verApp" style="margin:0 0 12px"></div>
   <details class="card adv" id="advBox"><summary>Dados da OS, PLS e amostra</summary>
   <div class="card">
     <h2 style="margin-bottom:12px">Ordem de serviço</h2>
@@ -389,7 +391,7 @@ label.f{font-size:13px;font-weight:500}
 .snap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line);font-size:14px}.snap span{flex:1}
 .passos{counter-reset:p}
 #v-os>#kitCard.feito{order:2}#kitCard.feito [data-act=kitArq]{background:var(--fill);color:var(--ink);box-shadow:none;min-height:46px!important;font-size:15px}
-#v-os.on{display:flex;flex-direction:column}#v-os>#osAtalho{order:0}#v-os>#kitCard{order:1}#v-os>*{order:3}
+#v-os.on{display:flex;flex-direction:column}#v-os>#osAtalho{order:0}#v-os>#verApp{order:0}#v-os>#kitCard{order:1}#v-os>*{order:3}
 /* ===== v6: acabamento de produto ===== */
 .logo{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#ff9a2e,#ff6a00);box-shadow:0 4px 12px rgba(255,106,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
 .logo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.logo .lp{fill:#fff;stroke:none}
@@ -451,6 +453,8 @@ body{background:var(--bg) radial-gradient(1200px 560px at 100% -10%,light-dark(r
 .stops .tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tag.aptos{background:light-dark(rgba(180,129,59,.16),rgba(201,151,79,.2));color:light-dark(#7A5A2A,#E0B56E);font-weight:800;white-space:nowrap}.tag.aptos.ok{background:var(--oks);color:var(--ok)}
 .tparada{margin-top:2px}
+#novaVer{display:none;position:sticky;top:calc(env(safe-area-inset-top) + 62px);z-index:19;margin:8px 16px 0;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--gold);box-shadow:var(--sh);align-items:center;gap:12px}#novaVer.on{display:flex}#novaVer span{flex:1;font-size:14px}#novaVer small{color:var(--mut)}
+.verApp{font-size:12px;color:var(--mut);text-align:center;margin:18px 0 6px}
 input[type=date],input[type=time]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 .grid2>label{min-width:0}
@@ -602,6 +606,12 @@ function aplicarCompacto(d){if(d.crono)S.crono=d.crono;Object.assign(S,{os:d.os,
  if(d.sel&&Object.keys(S.units).length){Object.values(S.units).forEach(u=>{u.sel=false;u.force=''});d.sel.forEach(([id,sl,fc])=>{if(S.units[id]){S.units[id].sel=!!sl;S.units[id].force=fc}})}
  S.route=rota();cur=S.route.find(x=>x.id===S.cur)||null}
 /* cronômetro da vistoria: começa sozinho na primeira parada aberta (ou primeira anotação/foto) e termina sozinho quando a última parada é concluída; se alguma parada for reaberta e alterada, volta a contar */
+/* versão do app: todos os celulares mostram e se atualizam sozinhos quando sai uma nova */
+const APP_VER='v14';
+let avisoVer=false;
+async function checarVersao(){if(!navigator.onLine||avisoVer)return;try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='(v\d+)'/);if(m&&m[1]!==APP_VER){avisoVer=true;const b=$('#novaVer');if(b){b.querySelector('b').textContent='Nova versão '+m[1]+' disponível';b.classList.add('on')}}}catch(e){}}
+async function atualizarApp(){try{await salvarJa()}catch(e){}try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}location.reload()}
+setInterval(checarVersao,180000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checarVersao()});addEventListener('online',checarVersao);setTimeout(checarVersao,4000);
 function confirmar(titulo,msg,okTx,perigo){return new Promise(res=>{const sh=$('#confSheet');$('#confT').textContent=titulo;$('#confM').textContent=msg;const ok=$('#confOk');ok.textContent=okTx||'Confirmar';ok.classList.toggle('perigo',!!perigo);
  const fim=v=>{sh.classList.remove('on');ok.onclick=null;$('#confNo').onclick=null;sh.onclick=null;res(v)};ok.onclick=e=>{e.stopPropagation();fim(true)};$('#confNo').onclick=e=>{e.stopPropagation();fim(false)};sh.onclick=e=>{if(e.target===sh)fim(false)};sh.classList.add('on')})}
 function atualizaCrono(){let C=S.crono;if(!C||C.v!==2)C=S.crono={v:2,arm:Date.now(),ini:null,fim:null};
@@ -1105,6 +1115,7 @@ function renderSen(){const c=combinar(15000);
 /* ================= render: OS ================= */
 const OSF=[['osNum','num'],['osTit','tit'],['osData','data'],['osCid','cid'],['osRT','rt'],['osCrea','crea'],['osEnd','end']];
 function renderOS(){
+ {const v=$('#verApp');if(v)v.textContent='Versão do app '+APP_VER+(S.cfg&&S.cfg.seed?' · sorteio nº '+S.cfg.seed:'');}
  document.body.classList.toggle('temKit',!!KIT);
  renderSeg();
  {const kc=$('#kitCard');if(kc)kc.classList.toggle('feito',!!(KIT&&S.eu));}
@@ -1358,6 +1369,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='zoom'){zoom=Math.min(4,Math.max(1,zoom+(+t.dataset.z)*0.75));desenharMapa()}
  else if(a==='ir')ir(t.dataset.id);
  else if(a==='irRel')location.hash='#rel';
+ else if(a==='atualizarApp'){busy(1,'Atualizando o app…');atualizarApp()}
  else if(a==='acompCopia'){const o=S.route.filter(x=>x.t==='ch'&&x.id!==t.dataset.sid).map(x=>S.res[x.id]&&S.res[x.id].acomp).find(x=>x&&x.nome);if(o){R(t.dataset.sid).acomp={...o};save();renderParada();toast('Dados copiados')}}
  else if(a==='avancado'){document.body.classList.toggle('avanc');t.textContent=document.body.classList.contains('avanc')?'Esconder ajustes avançados':'Mostrar ajustes avançados (PLS e sorteio)'}
  else if(a==='cronoZerar'){if(!(await confirmar('Zerar o cronômetro?','O tempo volta para zero e recomeça sozinho na próxima parada que você abrir.','Zerar')))return;S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
