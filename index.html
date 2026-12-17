@@ -69,7 +69,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
   <div class="card" id="kitCard">
     <h2 style="margin-bottom:8px">Começar</h2>
     <div id="kitInfo" class="sm"></div>
-    <button class="btn p full" style="min-height:56px;margin-top:10px" data-act="kitArq">1. Abrir o kit da OS (arquivo .json recebido)</button>
+    <button class="btn p full semKit" style="min-height:56px;margin-top:10px" data-act="kitArq">1. Abrir o kit da OS (arquivo .json recebido)</button>
     <div id="euBox" style="margin-top:12px"></div>
   </div>
   <div id="osAtalho"></div>
@@ -87,7 +87,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
     <label class="f">Endereço<input id="osEnd"></label>
   </div>
 
-  <div class="card">
+  <div class="card soAvanc">
     <h3>PLS dos módulos</h3>
     <p class="mut sm" style="margin-top:0">Importe a PLS de cada módulo (.xlsx da MRV, aba “PLS”). O app identifica o módulo, os blocos (A = Gran Aurora, B = Gran Luna) e a medição, e marca como unidade com evento as que têm essa medição nas colunas dos blocos. A amostra mínima é calculada por módulo.</p>
     <div id="plsList"></div>
@@ -101,16 +101,19 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 
   <div class="card">
     <h3>Amostragem e roteiro</h3>
-    <div class="grid2">
+    <div class="grid2 soAvanc">
       <label class="f">Tipo de vistoria<select id="cfgTipo"><option value="inter">Aferição intermediária (amostra pela demandante)</option><option value="final">Vistoria final — amostra aleatória</option></select></label>
       <label class="f">Amostra mínima (% das unidades com evento)<input id="cfgPct" type="number" min="1" max="100" step="1"></label>
       <label class="f">Considerar como “com evento”<select id="cfgBase"><option value="per">Eventos da medição atual (período)</option><option value="all">Qualquer evento já declarado</option></select></label>
       <label class="f">Ordem dos condomínios<select id="cfgOrdem"><option value="AB">Gran Aurora → Gran Luna</option><option value="BA">Gran Luna → Gran Aurora</option></select></label>
       <label class="f">Incluir pontos de área comum no trajeto<select id="cfgComum"><option value="1">Sim</option><option value="0">Não</option></select></label>
     </div>
-    <button class="btn p full" data-act="sortear">Gerar amostra e roteiro</button>
+    <button class="btn p full soAvanc" data-act="sortear">Gerar amostra e roteiro</button>
     <div id="sorteioInfo" class="sm mut" style="margin-top:8px"></div>
   </div>
+  <div class="avancBox comKit"><p class="sm mut" style="margin:4px 0 8px">A PLS, a amostra e o roteiro já vieram prontos no kit desta OS. Só mexa aqui se precisar montar ou refazer a vistoria neste celular.</p>
+   <button class="btn sm full" data-act="avancado">Mostrar ajustes avançados (PLS e sorteio)</button>
+   <button class="btn sm full" style="margin-top:8px" data-act="kitArq">Abrir o kit de outra OS</button></div>
   </details>
 
   <div class="card">
@@ -285,6 +288,7 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 <input type="file" id="kitFile" accept=".json,application/json" hidden>
 <input type="file" id="plsFile" accept=".xlsx,.xls,.xlsm,.xlsb,.csv" multiple hidden>
 <div id="toast"></div>
+<div id="confSheet" role="dialog" aria-modal="true"><div class="cs"><h3 id="confT"></h3><p id="confM"></p><div class="cb"><button class="btn p full ok" id="confOk"></button><button class="btn full" id="confNo">Cancelar</button></div></div></div>
 <div id="busy"><div id="busyTx">Processando…</div></div>
 <div id="camUI"><div class="camTop"><span class="leg" id="camLeg"></span><span id="camGps">GPS —</span></div>
 <video id="camVid" playsinline muted autoplay></video><div id="camFlash"></div>
@@ -446,7 +450,21 @@ body{background:var(--bg) radial-gradient(1200px 560px at 100% -10%,light-dark(r
 .herocrono small{font-size:12px;opacity:.8}
 .stops .tx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tag.aptos{background:light-dark(rgba(180,129,59,.16),rgba(201,151,79,.2));color:light-dark(#7A5A2A,#E0B56E);font-weight:800;white-space:nowrap}.tag.aptos.ok{background:var(--oks);color:var(--ok)}
-.tparada{margin-top:2px}.tparada b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.tparada{margin-top:2px}
+input[type=date],input[type=time]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.grid2>label{min-width:0}
+body.temKit .semKit{display:none!important}
+body:not(.temKit) .comKit{display:none!important}
+body.temKit:not(.avanc) .soAvanc{display:none!important}
+/* folha de confirmação */
+#confSheet{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;background:rgba(5,13,25,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#confSheet.on{display:flex}
+#confSheet .cs{width:100%;max-width:520px;margin:0 10px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-radius:24px;padding:20px 18px 14px;box-shadow:0 -10px 40px rgba(0,0,0,.3);animation:sobe .22s ease-out}
+@keyframes sobe{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+#confSheet h3{margin:0 0 6px;font-size:19px}#confSheet p{margin:0 0 16px;color:var(--mut);font-size:15px;line-height:1.4}
+#confSheet .cb{display:flex;flex-direction:column;gap:8px}
+#confSheet .ok.perigo{background:var(--bad);color:#fff;box-shadow:none}.tparada b{font-variant-numeric:tabular-nums;color:var(--ink)}
 @media (max-width:400px){.top .t small{display:none}.fotosBtn{padding:7px 9px}}
 
 
@@ -584,6 +602,8 @@ function aplicarCompacto(d){if(d.crono)S.crono=d.crono;Object.assign(S,{os:d.os,
  if(d.sel&&Object.keys(S.units).length){Object.values(S.units).forEach(u=>{u.sel=false;u.force=''});d.sel.forEach(([id,sl,fc])=>{if(S.units[id]){S.units[id].sel=!!sl;S.units[id].force=fc}})}
  S.route=rota();cur=S.route.find(x=>x.id===S.cur)||null}
 /* cronômetro da vistoria: começa sozinho na primeira parada aberta (ou primeira anotação/foto) e termina sozinho quando a última parada é concluída; se alguma parada for reaberta e alterada, volta a contar */
+function confirmar(titulo,msg,okTx,perigo){return new Promise(res=>{const sh=$('#confSheet');$('#confT').textContent=titulo;$('#confM').textContent=msg;const ok=$('#confOk');ok.textContent=okTx||'Confirmar';ok.classList.toggle('perigo',!!perigo);
+ const fim=v=>{sh.classList.remove('on');ok.onclick=null;$('#confNo').onclick=null;sh.onclick=null;res(v)};ok.onclick=e=>{e.stopPropagation();fim(true)};$('#confNo').onclick=e=>{e.stopPropagation();fim(false)};sh.onclick=e=>{if(e.target===sh)fim(false)};sh.classList.add('on')})}
 function atualizaCrono(){let C=S.crono;if(!C||C.v!==2)C=S.crono={v:2,arm:Date.now(),ini:null,fim:null};
  /* só conta o que foi feito depois que o cronômetro foi armado (testes antigos não entram) */
  const t0s=Object.values(S.res).map(r=>r&&r.t0).filter(t=>t&&t>=C.arm);const tf=S.fotos.map(f=>f.ts).filter(t=>t&&t>=C.arm);const prim=Math.min(...t0s,...tf);
@@ -1070,6 +1090,7 @@ function renderSen(){const c=combinar(15000);
 /* ================= render: OS ================= */
 const OSF=[['osNum','num'],['osTit','tit'],['osData','data'],['osCid','cid'],['osRT','rt'],['osCrea','crea'],['osEnd','end']];
 function renderOS(){
+ document.body.classList.toggle('temKit',!!KIT);
  renderSeg();
  {const kc=$('#kitCard');if(kc)kc.classList.toggle('feito',!!(KIT&&S.eu));}
  {const ab=$('#advBox');const kk=KIT?'1':'0';if(ab&&ab.dataset.k!==kk){ab.open=!KIT;ab.dataset.k=kk}}
@@ -1309,12 +1330,13 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  if(a==='sensores')sensores();
  else if(a==='plsArq'){$('#plsFile').value='';$('#plsFile').click()}
  else if(a==='colar'){try{const P=parseColado($('#pasteTxt').value);aplicarPLS($('#pasteCond').value,P,'tabela colada');toast(P.nUn+' unidades importadas')}catch(e){toast(e.message)}}
- else if(a==='sortear'){if(!Object.keys(S.units).length){toast('Importe a PLS primeiro.');return}if(t.dataset.ok!=='1'&&KIT){t.dataset.ok='1';t.textContent='Toque de novo: sorteia outra amostra (só neste celular)';setTimeout(()=>{t.dataset.ok='';t.textContent='Gerar amostra e roteiro'},5000);return}pontoRestauracao('antes de novo sorteio',true);amostrar(true);toast('Nova amostra sorteada (nº '+S.cfg.seed+')');cur=null;save();location.hash='#roteiro'}
+ else if(a==='sortear'){if(!Object.keys(S.units).length){toast('Importe a PLS primeiro.');return}if(KIT&&!(await confirmar('Sortear outra amostra?','A amostra atual veio no kit e é a mesma no celular da equipe. Um novo sorteio vale só neste celular e muda as unidades a visitar. Antes, o app guarda um ponto de restauração.','Sortear nova amostra')))return;pontoRestauracao('antes de novo sorteio',true);amostrar(true);toast('Nova amostra sorteada (nº '+S.cfg.seed+')');cur=null;save();location.hash='#roteiro'}
  else if(a==='mapc'){mapC=t.dataset.c;renderRoteiro()}
  else if(a==='zoom'){zoom=Math.min(4,Math.max(1,zoom+(+t.dataset.z)*0.75));desenharMapa()}
  else if(a==='ir')ir(t.dataset.id);
  else if(a==='irRel')location.hash='#rel';
- else if(a==='cronoZerar'){if(t.dataset.ok!=='1'){t.dataset.ok='1';toast('Toque de novo no cronômetro para zerar. Ele volta a contar na próxima parada que você abrir.');setTimeout(()=>{t.dataset.ok=''},5000);return}t.dataset.ok='';S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
+ else if(a==='avancado'){document.body.classList.toggle('avanc');t.textContent=document.body.classList.contains('avanc')?'Esconder ajustes avançados':'Mostrar ajustes avançados (PLS e sorteio)'}
+ else if(a==='cronoZerar'){if(!(await confirmar('Zerar o cronômetro?','O tempo volta para zero e recomeça sozinho na próxima parada que você abrir.','Zerar')))return;S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
  else if(a==='force'){const u=S.units[t.dataset.id];u.force=u.force===''?'in':u.force==='in'?'out':'';amostrar();save();if($('#v-parada').classList.contains('on'))renderParada();else renderRoteiro()}
  else if(a==='nav'){const i=S.route.findIndex(x=>x.id===cur.id)+(+t.dataset.d);if(S.route[i])ir(S.route[i].id)}
  else if(a==='concluir'){const r=R(cur.id);r.t1=Date.now();if(cur.t==='u'||cur.t==='b'||cur.t==='ch'||cur.t==='c'||cur.t==='in')S.bkN=(S.bkN||0)+1;if(!r.t0)r.t0=r.t1;if((cur.t==='u'||cur.t==='b'||cur.t==='in')&&!r.st)r.st='vistoriada';save();const i=S.route.findIndex(x=>x.id===cur.id);const nx=S.route.slice(i+1).find(x=>!feito(x))||S.route[i+1];if(nx){ir(nx.id);toast('Salvo. Próxima: '+stopNome(nx))}else{toast('Roteiro concluído');location.hash='#rel'}}
@@ -1328,13 +1350,13 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='camZoom'){const tr=CAM.st&&CAM.st.getVideoTracks()[0];if(!tr||!CAM.zoom)return;CAM.zAtivo=!CAM.zAtivo;try{await tr.applyConstraints({advanced:[{zoom:CAM.zAtivo?CAM.zoom.min:1}]})}catch(e){toast('Este celular não deixou mudar o zoom')}camBotoes()}
  else if(a==='verf')verFoto(t.dataset.id);
  else if(a==='visFechar'){$('#visor').classList.remove('on');$('#visImg').src=''}
- else if(a==='visApagar'){if(!visId)return;if(!t.classList.contains('arm')){t.classList.add('arm');t.textContent='Confirmar: apagar';setTimeout(()=>{if(t.classList.contains('arm')){t.classList.remove('arm');t.textContent='Apagar foto'}},5000);return}
+ else if(a==='visApagar'){if(!visId)return;if(!(await confirmar('Apagar esta foto?','Ela sai do app. Se já foi salva na galeria do celular, a cópia de lá continua.','Apagar foto',true)))return;
   const id=visId;visId=null;$('#visor').classList.remove('on');$('#visImg').src='';await apagarFoto(id)}
  else if(a==='visSalvar'){const f=S.fotos.find(x=>x.id===visId);if(f){await salvarGaleria([f]);verFoto(f.id)}}
  else if(a==='galPend'){const L=pendGal();await salvarGaleria(L.slice(0,30));if(L.length>30)toast('Salvas 30. Toque em Salvar de novo para as próximas.')}
  else if(a==='fotosAbrir'){renderFotos();$('#fotosUI').classList.add('on')}
  else if(a==='fotosFechar'){$('#fotosUI').classList.remove('on')}
- else if(a==='delf')verFoto(t.dataset.id,true);
+ else if(a==='delf'){verFoto(t.dataset.id);setTimeout(()=>{const b=$('#visDel');if(b)b.click()},150)}
  else if(a==='kitArq'){$('#kitFile').value='';$('#kitFile').click()}
  else if(a==='eu'){S.eu=t.dataset.id;S.euNome=membro()?.nome||'';S.route=rota();cur=null;save();renderOS();toast('Roteiro de '+(membro()?.nome||'')+' pronto')}
  else if(a==='statusInfo'&&!G.last){location.hash='#os';sensores()}
@@ -1345,10 +1367,10 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='copiaLeve')copiaLeve();
  else if(a==='share'){if(!pac)return;try{if(navigator.canShare&&navigator.canShare({files:[pac.file]}))await navigator.share({files:[pac.file],title:pac.nome});else toast('Use “Salvar em Arquivos” e envie pelo WhatsApp.')}catch(e){if(e.name!=='AbortError')toast('Use “Salvar em Arquivos” e envie pelo WhatsApp.')}}
  else if(a==='copyjson'){try{const D=dadosRel(nomearFotos());await navigator.clipboard.writeText(JSON.stringify(D));toast('Dados copiados')}catch(e){toast('Não foi possível copiar')}}
- else if(a==='limpar'){const pg=pendGal().length;if(pg&&t.dataset.f!=='1'){toast(pg+' foto(s) ainda sem cópia na galeria. Salve antes (botão de fotos no topo). Toque de novo em 5 s para apagar mesmo assim.');t.dataset.f='1';setTimeout(()=>{t.dataset.f=''},5000);return}
-  if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Toque de novo para apagar tudo deste aparelho';setTimeout(()=>{t.dataset.ok='';t.textContent='Apagar vistoria deste aparelho'},4000);return}
+ else if(a==='limpar'){const pg=pendGal().length;
+  if(!(await confirmar('Apagar a vistoria deste celular?',(pg?'Atenção: '+pg+' foto(s) ainda sem cópia na galeria. ':'')+'Fotos e anotações deste celular serão apagadas. As anotações ficam num ponto de restauração.','Apagar tudo',true)))return;
   await pontoRestauracao('antes de apagar a vistoria',true);await DB.clear('fotos');S=NOVO();cur=null;URLS.clear();BLOBS.clear();try{localStorage.removeItem('vr_espelho')}catch(e){}save();renderAll();toast('Vistoria apagada. As anotações ficam no ponto de restauração.')}
- else if(a==='restaurar'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Confirmar';setTimeout(()=>{t.dataset.ok='';t.textContent='Restaurar'},4000);return}await restaurar(+t.dataset.i);renderSeg()}
+ else if(a==='restaurar'){if(!(await confirmar('Restaurar este ponto?','As anotações voltam a como estavam nesse horário. As fotos não são afetadas, e o estado atual também fica guardado.','Restaurar')))return;await restaurar(+t.dataset.i);renderSeg()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CAM.st)camFechar()});
 document.addEventListener('change',ev=>{const t=ev.target;
