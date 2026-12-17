@@ -40,7 +40,7 @@ textarea{min-height:92px;resize:vertical}
 </style>
 <header class="top">
   <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11" /><path d="M9 20v-6h6v6"/><circle cx="18" cy="6" r="3" class="lp"/></svg></span><div class="t"><b id="hTit">Vistoria RAE</b><small id="hSub">OS —</small></div>
-  <span class="pill crono" id="cronoPill" hidden title="Tempo da vistoria"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>00:00:00</span></span><span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
+  <span class="pill crono" id="cronoPill" hidden title="Tempo da vistoria" data-act="cronoZerar"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>00:00:00</span></span><span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
 </header>
 <div id="salvaErro" role="alert"></div>
 
@@ -584,11 +584,12 @@ function aplicarCompacto(d){if(d.crono)S.crono=d.crono;Object.assign(S,{os:d.os,
  if(d.sel&&Object.keys(S.units).length){Object.values(S.units).forEach(u=>{u.sel=false;u.force=''});d.sel.forEach(([id,sl,fc])=>{if(S.units[id]){S.units[id].sel=!!sl;S.units[id].force=fc}})}
  S.route=rota();cur=S.route.find(x=>x.id===S.cur)||null}
 /* cronômetro da vistoria: começa sozinho na primeira parada aberta (ou primeira anotação/foto) e termina sozinho quando a última parada é concluída; se alguma parada for reaberta e alterada, volta a contar */
-function atualizaCrono(){const C=S.crono||(S.crono={ini:null,fim:null});
- const t0s=Object.values(S.res).map(r=>r&&r.t0).filter(Boolean);const tf=S.fotos.map(f=>f.ts).filter(Boolean);const prim=Math.min(...t0s,...tf);
+function atualizaCrono(){let C=S.crono;if(!C||C.v!==2)C=S.crono={v:2,arm:Date.now(),ini:null,fim:null};
+ /* só conta o que foi feito depois que o cronômetro foi armado (testes antigos não entram) */
+ const t0s=Object.values(S.res).map(r=>r&&r.t0).filter(t=>t&&t>=C.arm);const tf=S.fotos.map(f=>f.ts).filter(t=>t&&t>=C.arm);const prim=Math.min(...t0s,...tf);
  if(isFinite(prim)&&(!C.ini||prim<C.ini)){const novo=!C.ini;C.ini=prim;if(novo||C.prevMin==null){const base=Object.assign({u:6,b:4,ch:10,c:8,in:5},(S.cfg&&S.cfg.tempos)||{});C.prevMin=Math.round(S.route.reduce((a,s)=>a+(base[s.t]||5),0));C.prevBase=base;C.prevParadas=S.route.length}}
  const tudo=S.route.length&&S.route.every(feito);
- if(tudo&&C.ini&&!C.fim){const t1s=Object.values(S.res).map(r=>r&&r.t1).filter(Boolean);C.fim=Math.max(Date.now()-1,...t1s.filter(x=>x<=Date.now()))}
+ if(tudo&&C.ini&&!C.fim){const t1s=Object.values(S.res).map(r=>r&&r.t1).filter(t=>t&&t>=C.arm);C.fim=Math.max(Date.now()-1,...t1s.filter(x=>x<=Date.now()))}
  if(!tudo&&C.fim)C.fim=null}
 const fmtHM=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const durTx=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),x=Math.floor(ms%60000/1000);return pad2(h)+':'+pad2(m)+':'+pad2(x)};
@@ -1302,7 +1303,7 @@ function view(){const v=(location.hash||(S.route.length&&S.eu?'#roteiro':'#os'))
  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+ok));$$('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));
  if(ok==='os')renderOS();if(ok==='roteiro')renderRoteiro();if(ok==='parada')renderParada();if(ok==='rel')renderRel();scrollTo(0,0)}
 function renderAll(){renderHdr();view()}
-function ir(id){const s=S.route.find(x=>x.id===id);if(!s){toast('Esta parada não está no roteiro atual.');return}cur=s;S.cur=id;const rr=R(id);if(!rr.t0)rr.t0=Date.now();save();if(location.hash!=='#parada')location.hash='#parada';else renderParada()}
+function ir(id){const s=S.route.find(x=>x.id===id);if(!s){toast('Esta parada não está no roteiro atual.');return}cur=s;S.cur=id;const rr=R(id);if(!rr.t0||(S.crono&&S.crono.arm&&rr.t0<S.crono.arm&&!feito(s)))rr.t0=Date.now();save();if(location.hash!=='#parada')location.hash='#parada';else renderParada()}
 addEventListener('hashchange',view);
 document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-act]');if(!t||t.tagName==='INPUT'||t.tagName==='TEXTAREA')return;const a=t.dataset.act;
  if(a==='sensores')sensores();
@@ -1313,6 +1314,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='zoom'){zoom=Math.min(4,Math.max(1,zoom+(+t.dataset.z)*0.75));desenharMapa()}
  else if(a==='ir')ir(t.dataset.id);
  else if(a==='irRel')location.hash='#rel';
+ else if(a==='cronoZerar'){if(t.dataset.ok!=='1'){t.dataset.ok='1';toast('Toque de novo no cronômetro para zerar. Ele volta a contar na próxima parada que você abrir.');setTimeout(()=>{t.dataset.ok=''},5000);return}t.dataset.ok='';S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
  else if(a==='force'){const u=S.units[t.dataset.id];u.force=u.force===''?'in':u.force==='in'?'out':'';amostrar();save();if($('#v-parada').classList.contains('on'))renderParada();else renderRoteiro()}
  else if(a==='nav'){const i=S.route.findIndex(x=>x.id===cur.id)+(+t.dataset.d);if(S.route[i])ir(S.route[i].id)}
  else if(a==='concluir'){const r=R(cur.id);r.t1=Date.now();if(cur.t==='u'||cur.t==='b'||cur.t==='ch'||cur.t==='c'||cur.t==='in')S.bkN=(S.bkN||0)+1;if(!r.t0)r.t0=r.t1;if((cur.t==='u'||cur.t==='b'||cur.t==='in')&&!r.st)r.st='vistoriada';save();const i=S.route.findIndex(x=>x.id===cur.id);const nx=S.route.slice(i+1).find(x=>!feito(x))||S.route[i+1];if(nx){ir(nx.id);toast('Salvo. Próxima: '+stopNome(nx))}else{toast('Roteiro concluído');location.hash='#rel'}}
