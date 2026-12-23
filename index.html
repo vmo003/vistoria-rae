@@ -620,10 +620,10 @@ function aplicarCompacto(d){if(d.crono)S.crono=d.crono;Object.assign(S,{os:d.os,
  S.route=rota();cur=S.route.find(x=>x.id===S.cur)||null}
 /* cronômetro da vistoria: começa sozinho na primeira parada aberta (ou primeira anotação/foto) e termina sozinho quando a última parada é concluída; se alguma parada for reaberta e alterada, volta a contar */
 /* versão do app: todos os celulares mostram e se atualizam sozinhos quando sai uma nova */
-const APP_VER='v15';
+const APP_VER='v16';
 let avisoVer=false;
 async function checarVersao(){if(!navigator.onLine||avisoVer)return;try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='(v\d+)'/);if(m&&m[1]!==APP_VER){avisoVer=true;const b=$('#novaVer');if(b){b.querySelector('b').textContent='Nova versão '+m[1]+' disponível';b.classList.add('on')}}}catch(e){}}
-async function atualizarApp(){try{await salvarJa()}catch(e){}try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}location.reload()}
+async function atualizarApp(){try{await salvarJa()}catch(e){}try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}location.replace(location.pathname+'?v='+Date.now())}
 setInterval(checarVersao,180000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checarVersao()});addEventListener('online',checarVersao);setTimeout(checarVersao,4000);
 function confirmar(titulo,msg,okTx,perigo){return new Promise(res=>{const sh=$('#confSheet');$('#confT').textContent=titulo;$('#confM').textContent=msg;const ok=$('#confOk');ok.textContent=okTx||'Confirmar';ok.classList.toggle('perigo',!!perigo);
  const fim=v=>{sh.classList.remove('on');ok.onclick=null;$('#confNo').onclick=null;sh.onclick=null;res(v)};ok.onclick=e=>{e.stopPropagation();fim(true)};$('#confNo').onclick=e=>{e.stopPropagation();fim(false)};sh.onclick=e=>{if(e.target===sh)fim(false)};sh.classList.add('on')})}
@@ -634,7 +634,8 @@ function atualizaCrono(){let C=S.crono;if(!C||C.v!==2)C=S.crono={v:2,arm:Date.no
  const tudo=S.route.length&&S.route.every(feito);
  const t1s=Object.values(S.res).map(r=>r&&r.t1).filter(t=>t&&t>=C.arm&&t<=Date.now());
  /* v15 — o cronômetro termina de três jeitos: roteiro concluído, encerrado à mão, ou parado sozinho depois de 2 h sem nenhuma foto ou anotação (o término fica na hora da última atividade) */
- const ult=Math.max(C.ini||0,C.retomado||0,...t0s,...t1s,...tf.filter(t=>t<=Date.now()));
+ /* v16 — só foto tirada e parada concluída contam como atividade; apenas abrir uma parada para olhar não reinicia a contagem */
+ const ult=Math.max(C.ini||0,C.retomado||0,...t1s,...tf.filter(t=>t<=Date.now()));
  if(C.man){if(!C.fim)C.fim=Date.now()}
  else if(tudo&&C.ini){if(!C.fim||C.auto){C.fim=Math.max(C.ini,...t1s);C.auto=false}}
  else if(C.ini&&Date.now()-ult>CRONO_INAT){C.fim=ult;C.auto=true}
@@ -656,7 +657,8 @@ function tickCrono(){const C=S.crono||{};const t=cronoTx();
  const p=$('#cronoPill');if(p){p.hidden=!t;if(t){p.querySelector('span').textContent=t;p.classList.toggle('fim',!!C.fim)}}
  $$('.cronoVal').forEach(e=>e.textContent=t||'00:00:00');
  const pp=$('#cronoParada');if(pp&&cur){const r=S.res[cur.id];pp.textContent=r&&r.t0?durTx((r.t1&&feito(cur)?r.t1:Date.now())-r.t0):'00:00:00'}}
-setInterval(tickCrono,1000);setInterval(()=>{const a=S.crono&&S.crono.fim;try{atualizaCrono()}catch(e){}if((S.crono&&S.crono.fim)!==a){gravarLocal();renderAll()}},60000);
+setInterval(tickCrono,1000);function cronoConfere(){const a=S.crono&&S.crono.fim;try{atualizaCrono()}catch(e){}if((S.crono&&S.crono.fim)!==a){try{gravarLocal()}catch(e){}renderAll();tickCrono()}}
+setInterval(cronoConfere,60000);setTimeout(cronoConfere,1500);setTimeout(cronoConfere,6000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cronoConfere()});
 const save=()=>{S.upd=Date.now();atualizaCrono();pendente=true;clearTimeout(saveT);saveT=setTimeout(async()=>{await gravarLocal();renderHdr();sincronizar()},250);renderHdr();renderSave()};
 const salvarJa=()=>{clearTimeout(saveT);if(pendente||S.upd&&S.upd>(salvoLocal||0)){gravarLocal();sincronizar()}};
 addEventListener('pagehide',salvarJa);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarJa();else{sincronizar();enviarFotosPendentes()}});
@@ -1419,7 +1421,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='avancado'){document.body.classList.toggle('avanc');t.textContent=document.body.classList.contains('avanc')?'Esconder ajustes avançados':'Mostrar ajustes avançados (PLS e sorteio)'}
  else if(a==='cronoZerar'){const C=S.crono||{};
   if(C.ini&&!C.fim){if(!(await confirmar('Encerrar a vistoria?','O cronômetro para agora. Se precisar, toque nele de novo para retomar.','Encerrar')))return;C.man=true;C.auto=false;C.fim=Date.now();save();renderAll();tickCrono();toast('Vistoria encerrada: cronômetro parado');return}
-  if(C.ini&&C.fim){if(await confirmar('Retomar o cronômetro?','Ele volta a contar a partir do início desta vistoria'+(C.auto?' (tinha parado sozinho por 2 h sem atividade).':'.'),'Retomar')){C.pausa=(C.pausa||0)+Math.max(0,Date.now()-C.fim);C.man=false;C.auto=false;C.fim=null;S.upd=Date.now();const r=cur&&S.res[cur.id];if(r)r.t0=r.t0||Date.now();C.retomado=Date.now();save();renderAll();tickCrono();toast('Cronômetro retomado');return}}
+  if(C.ini&&C.fim){if(await confirmar('Retomar o cronômetro?','Ele volta a contar a partir do início desta vistoria'+(C.auto?' (tinha parado sozinho por 2 h sem atividade).':'.'),'Retomar')){C.pausa=(C.pausa||0)+Math.max(0,Date.now()-C.fim);C.man=false;C.auto=false;C.fim=null;S.upd=Date.now();C.retomado=Date.now();save();renderAll();tickCrono();toast('Cronômetro retomado');return}}
   if(!(await confirmar('Zerar o cronômetro?','O tempo volta para zero e recomeça sozinho na próxima parada que você abrir.','Zerar')))return;S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
  else if(a==='force'){const u=S.units[t.dataset.id];u.force=u.force===''?'in':u.force==='in'?'out':'';amostrar();save();if($('#v-parada').classList.contains('on'))renderParada();else renderRoteiro()}
  else if(a==='nav'){const i=S.route.findIndex(x=>x.id===cur.id)+(+t.dataset.d);if(S.route[i])ir(S.route[i].id)}
