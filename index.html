@@ -40,7 +40,7 @@ textarea{min-height:92px;resize:vertical}
 </style>
 <header class="top">
   <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11" /><path d="M9 20v-6h6v6"/><circle cx="18" cy="6" r="3" class="lp"/></svg></span><div class="t"><b id="hTit">Vistoria RAE</b><small id="hSub">OS —</small></div>
-  <span class="pill crono" id="cronoPill" hidden title="Tempo da vistoria" data-act="cronoZerar"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>00:00:00</span></span><span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
+  <span class="pill" id="pctPill" hidden title="Paradas concluídas"><span>0%</span></span><span class="pill crono" id="cronoPill" hidden title="Tempo da vistoria" data-act="cronoZerar"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>00:00:00</span></span><span id="saveDot" title="Situação do salvamento"><i></i><span>Salvo</span></span><button class="fotosBtn" id="fotosBtn" data-act="fotosAbrir" aria-label="Ver todas as fotos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg><span id="fotosN">0</span></button><button class="pill" id="gpsPill" data-act="statusInfo"><i></i><span>GPS</span></button>
 </header>
 <div id="salvaErro" role="alert"></div>
 <div id="novaVer"><span><b>Nova versão disponível</b><br><small>Suas fotos e anotações continuam.</small></span><button class="btn p sm" data-act="atualizarApp">Atualizar agora</button></div>
@@ -253,7 +253,19 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 .disparo{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000}
 .disparo:active{transform:scale(.92)}
 .camX{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:20px;min-height:40px;padding:0 14px;font-weight:700;font-size:15px}
-#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+#camFlash.go{animation:camPisca .5s ease-out}
+@keyframes camPisca{0%{opacity:1}25%{opacity:.9}100%{opacity:0}}
+.camThumb{width:64px;height:64px;border-radius:12px;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.12) center/cover no-repeat;padding:0;position:relative;transition:transform .25s;overflow:visible}
+.camThumb b{position:absolute;right:-8px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:#C9974F;color:#000;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.camThumb.vazio b{display:none}
+#camVoa{position:fixed;z-index:60;border-radius:10px;border:2px solid #fff;background:#000 center/cover no-repeat;pointer-events:none;transition:left .45s cubic-bezier(.3,.7,.2,1),top .45s cubic-bezier(.3,.7,.2,1),width .45s cubic-bezier(.3,.7,.2,1),height .45s cubic-bezier(.3,.7,.2,1),opacity .45s;display:none}
+#camAviso{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:2;background:rgba(0,0,0,.72);color:#fff;border:1px solid #C9974F;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:700;text-align:center;max-width:78%;display:none;pointer-events:none}
+#camAviso.on{display:block}
+#camCima{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));z-index:2;background:rgba(0,0,0,.5);color:#fff;border-radius:14px;padding:4px 10px;font-size:12px;font-weight:700;pointer-events:none;transition:transform .25s}
+.camMais{display:none;flex-direction:column;align-items:center;gap:10px}.camMais.on{display:flex}
+.camLink{background:none;border:0;color:#fff;opacity:.8;font-size:13px;font-weight:600;text-decoration:underline;min-height:32px}
+.disparo.off{opacity:.35}
 #visor .vimg{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom pan-x pan-y}
 #visor img{max-width:100%;max-height:100%;object-fit:contain}
 #visor .vinfo{padding:8px 14px calc(14px + env(safe-area-inset-bottom));font-size:13px;line-height:1.4;color:#ddd}
@@ -293,10 +305,11 @@ details>summary{cursor:pointer;font-weight:600;min-height:32px}
 <div id="confSheet" role="dialog" aria-modal="true"><div class="cs"><h3 id="confT"></h3><p id="confM"></p><div class="cb"><button class="btn p full ok" id="confOk"></button><button class="btn full" id="confNo">Cancelar</button></div></div></div>
 <div id="busy"><div id="busyTx">Processando…</div></div>
 <div id="camUI"><div class="camTop"><span class="leg" id="camLeg"></span><span id="camGps">GPS —</span></div>
-<video id="camVid" playsinline muted autoplay></video><div id="camFlash"></div>
-<div class="camBot"><div class="lentes" id="camLentes"></div><div class="lentes"><button data-act="camGirar" style="min-width:auto">↻ Girar</button><span id="camRot" style="align-self:center;font-size:13px;opacity:.85">Auto</span></div>
-<div class="camRow"><button class="camX" data-act="camFechar">Concluir</button><button class="disparo" data-act="camDisparo" aria-label="Tirar foto"></button><span class="lat" id="camN">0 fotos</span></div>
-<button class="camX" data-act="camNativa" style="font-size:13px;font-weight:600">Usar a câmera do celular</button></div></div>
+<video id="camVid" playsinline muted autoplay></video><div id="camFlash"></div><div id="camCima">▲ cima</div><div id="camAviso"></div>
+<div class="camBot"><div class="lentes" id="camLentes"></div>
+<div class="camRow"><button class="camThumb vazio" id="camThumb" data-act="camVerUltima" aria-label="Ver a última foto"><b id="camN">0</b></button><button class="disparo" id="camBtn" data-act="camDisparo" aria-label="Tirar foto"></button><button class="camX" data-act="camFechar" style="width:76px;padding:0">Pronto</button></div>
+<button class="camLink" data-act="camMais">Mais opções</button>
+<div class="camMais" id="camMais"><div class="lentes"><button data-act="camGirar" style="min-width:auto">↻ Girar a foto</button><span id="camRot" style="align-self:center;font-size:13px;opacity:.85">Auto</span></div><button class="camX" data-act="camNativa" style="font-size:13px;font-weight:600">Usar a câmera do celular</button></div></div></div><div id="camVoa"></div>
 <div id="visor"><div class="camTop"><span class="leg" id="visLeg"></span><button class="camX" data-act="visFechar">Fechar</button></div>
 <div class="vimg"><img id="visImg" alt=""></div><div class="vinfo" id="visInfo"></div><div class="vbt"><button data-act="visSalvar">Salvar na galeria</button><button class="del" id="visDel" data-act="visApagar">Apagar foto</button></div></div>
 <div id="fotosUI"><div class="fh"><b id="fotosTit">Fotos</b><button class="camX" style="background:var(--line);color:var(--ink)" data-act="fotosFechar">Fechar</button></div><div class="fb" id="fotosBody"></div></div>
@@ -607,7 +620,7 @@ function aplicarCompacto(d){if(d.crono)S.crono=d.crono;Object.assign(S,{os:d.os,
  S.route=rota();cur=S.route.find(x=>x.id===S.cur)||null}
 /* cronômetro da vistoria: começa sozinho na primeira parada aberta (ou primeira anotação/foto) e termina sozinho quando a última parada é concluída; se alguma parada for reaberta e alterada, volta a contar */
 /* versão do app: todos os celulares mostram e se atualizam sozinhos quando sai uma nova */
-const APP_VER='v14';
+const APP_VER='v15';
 let avisoVer=false;
 async function checarVersao(){if(!navigator.onLine||avisoVer)return;try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='(v\d+)'/);if(m&&m[1]!==APP_VER){avisoVer=true;const b=$('#novaVer');if(b){b.querySelector('b').textContent='Nova versão '+m[1]+' disponível';b.classList.add('on')}}}catch(e){}}
 async function atualizarApp(){try{await salvarJa()}catch(e){}try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}location.reload()}
@@ -619,25 +632,31 @@ function atualizaCrono(){let C=S.crono;if(!C||C.v!==2)C=S.crono={v:2,arm:Date.no
  const t0s=Object.values(S.res).map(r=>r&&r.t0).filter(t=>t&&t>=C.arm);const tf=S.fotos.map(f=>f.ts).filter(t=>t&&t>=C.arm);const prim=Math.min(...t0s,...tf);
  if(isFinite(prim)&&(!C.ini||prim<C.ini)){const novo=!C.ini;C.ini=prim;if(novo||C.prevMin==null){const base=Object.assign({u:6,b:4,ch:10,c:8,in:5},(S.cfg&&S.cfg.tempos)||{});C.prevMin=Math.round(S.route.reduce((a,s)=>a+(base[s.t]||5),0));C.prevBase=base;C.prevParadas=S.route.length}}
  const tudo=S.route.length&&S.route.every(feito);
- if(tudo&&C.ini&&!C.fim){const t1s=Object.values(S.res).map(r=>r&&r.t1).filter(t=>t&&t>=C.arm);C.fim=Math.max(Date.now()-1,...t1s.filter(x=>x<=Date.now()))}
- if(!tudo&&C.fim)C.fim=null}
+ const t1s=Object.values(S.res).map(r=>r&&r.t1).filter(t=>t&&t>=C.arm&&t<=Date.now());
+ /* v15 — o cronômetro termina de três jeitos: roteiro concluído, encerrado à mão, ou parado sozinho depois de 2 h sem nenhuma foto ou anotação (o término fica na hora da última atividade) */
+ const ult=Math.max(C.ini||0,C.retomado||0,...t0s,...t1s,...tf.filter(t=>t<=Date.now()));
+ if(C.man){if(!C.fim)C.fim=Date.now()}
+ else if(tudo&&C.ini){if(!C.fim||C.auto){C.fim=Math.max(C.ini,...t1s);C.auto=false}}
+ else if(C.ini&&Date.now()-ult>CRONO_INAT){C.fim=ult;C.auto=true}
+ else if(C.fim){if(C.auto)C.pausa=(C.pausa||0)+Math.max(0,Date.now()-C.fim);C.fim=null;C.auto=false}}
+const CRONO_INAT=2*3600000;
 const fmtHM=t=>{const d=new Date(t);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const durTx=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),x=Math.floor(ms%60000/1000);return pad2(h)+':'+pad2(m)+':'+pad2(x)};
 function temposReais(){const L=S.route.map(s=>({t:s.t,r:S.res[s.id]})).filter(x=>x.r&&x.r.t1).sort((a,b)=>a.r.t1-b.r.t1);
  const por={};let ant=S.crono&&S.crono.ini;for(const x of L){const ini=Math.max(ant||x.r.t0||x.r.t1,0);const min=(x.r.t1-ini)/60000;ant=x.r.t1;if(min<=0||min>120)continue;(por[x.t]=por[x.t]||[]).push(min)}
  const nome={u:'unidade',b:'bloco',ch:'chegada',c:'área comum',in:'fechamento'};const out={};
  for(const[k,v]of Object.entries(por)){out[k]={tipo:nome[k]||k,paradas:v.length,media_min:+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)}}return out}
-function compPrevReal(){const C=S.crono||{};if(!C.ini||C.prevMin==null)return null;const real=((C.fim||Date.now())-C.ini)/60000;return {previsto_min:C.prevMin,real_min:Math.round(real),diferenca_pct:C.prevMin?Math.round((real-C.prevMin)/C.prevMin*100):null,concluida:!!C.fim}}
+function compPrevReal(){const C=S.crono||{};if(!C.ini||C.prevMin==null)return null;const real=((C.fim||Date.now())-C.ini-(C.pausa||0))/60000;return {previsto_min:C.prevMin,real_min:Math.round(real),diferenca_pct:C.prevMin?Math.round((real-C.prevMin)/C.prevMin*100):null,concluida:!!C.fim}}
 const hmin=m=>m>=60?Math.floor(m/60)+'h'+pad2(Math.round(m%60)):Math.round(m)+' min';
 function acompanhantes(){const L=[];S.route.filter(x=>x.t==='ch').forEach(x=>{const a=S.res[x.id]&&S.res[x.id].acomp;if(a&&a.nome)L.push({condominio:PLANTA[x.c].nome,nome:a.nome.trim(),funcao:(a.funcao||'').trim(),telefone:(a.tel||'').trim(),email:(a.email||'').trim()})});return L}
 function obsAcomp(){const L=acompanhantes();if(!L.length)return '';const pess=[];L.forEach(a=>{const k=a.nome.toLowerCase();let p=pess.find(x=>x.k===k);if(!p){p={k,a,conds:[]};pess.push(p)}p.conds.push(a.condominio)});
  return pess.map(p=>'Vistoria acompanhada por '+p.a.nome+(p.a.funcao?', '+p.a.funcao:'')+(p.a.telefone?', contato '+p.a.telefone:'')+(p.a.email?', '+p.a.email:'')+(pess.length>1?' ('+p.conds.join(' e ')+')':'')+'.').join(' ')}
-function cronoTx(){const C=S.crono||{};if(!C.ini)return null;return durTx((C.fim||Date.now())-C.ini)}
+function cronoTx(){const C=S.crono||{};if(!C.ini)return null;return durTx((C.fim||Date.now())-C.ini-(C.pausa||0))}
 function tickCrono(){const C=S.crono||{};const t=cronoTx();
  const p=$('#cronoPill');if(p){p.hidden=!t;if(t){p.querySelector('span').textContent=t;p.classList.toggle('fim',!!C.fim)}}
  $$('.cronoVal').forEach(e=>e.textContent=t||'00:00:00');
  const pp=$('#cronoParada');if(pp&&cur){const r=S.res[cur.id];pp.textContent=r&&r.t0?durTx((r.t1&&feito(cur)?r.t1:Date.now())-r.t0):'00:00:00'}}
-setInterval(tickCrono,1000);
+setInterval(tickCrono,1000);setInterval(()=>{const a=S.crono&&S.crono.fim;try{atualizaCrono()}catch(e){}if((S.crono&&S.crono.fim)!==a){gravarLocal();renderAll()}},60000);
 const save=()=>{S.upd=Date.now();atualizaCrono();pendente=true;clearTimeout(saveT);saveT=setTimeout(async()=>{await gravarLocal();renderHdr();sincronizar()},250);renderHdr();renderSave()};
 const salvarJa=()=>{clearTimeout(saveT);if(pendente||S.upd&&S.upd>(salvoLocal||0)){gravarLocal();sincronizar()}};
 addEventListener('pagehide',salvarJa);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarJa();else{sincronizar();enviarFotosPendentes()}});
@@ -820,7 +839,7 @@ function gpsStart(){
 function combinar(janela=45000){
  const agora=Date.now(),f=G.fixes.filter(x=>agora-x.t<=janela);if(!f.length)return null;
  const best=Math.min(...f.map(x=>x.acc));const g=f.filter(x=>x.acc<=Math.max(best*1.5,best+3));
- let w=0,la=0,lo=0,al=0,wa=0;for(const x of g){const k=1/(x.acc*x.acc);w+=k;la+=x.lat*k;lo+=x.lon*k;if(x.alt!=null){al+=x.alt*k;wa+=k}}
+ let w=0,la=0,lo=0,al=0,wa=0;for(const x of g){const ac=Math.max(x.acc||0,0.5);const k=1/(ac*ac);w+=k;la+=x.lat*k;lo+=x.lon*k;if(x.alt!=null){al+=x.alt*k;wa+=k}}
  return {lat:la/w,lon:lo/w,acc:best,alt:wa?al/wa:null,n:g.length,src:'gps'};
 }
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
@@ -978,7 +997,7 @@ async function receberFotos(files,viaApp){
    S.fotos.push(m);ok++;
   }
   save();if(!viaApp)renderParada();
-  if(viaApp){CAM.n+=ok;$('#camN').textContent=CAM.n+(CAM.n===1?' foto':' fotos');if(semGps)toast('Foto salva sem coordenadas: GPS ainda não respondeu.');return}
+  if(viaApp){CAM.n+=ok;$('#camN').textContent=CAM.n;$('#camThumb').classList.toggle('vazio',!CAM.n);CAM.ultId=S.fotos.length?S.fotos[S.fotos.length-1].id:null;if(semGps)toast('Foto salva sem coordenadas: GPS ainda não respondeu.');return}
   atualizaGal();if(gal){S.fotos.slice(-ok).forEach(f=>f.gal=f.gal||'fototeca');save();atualizaGal()}
   toast(semGps?(semGps+' foto(s) sem coordenadas no arquivo. Veja a dica em OS › Fotos e localização.'):(ok+' foto(s) com GPS'+(gal?'':' · toque em Salvar para guardar na galeria')));
  }catch(e){toast('Erro na foto: '+(e.message||e))}finally{if(!viaApp)busy(0)}
@@ -1027,37 +1046,62 @@ function camBotoes(){const box=$('#camLentes');const B=[];
 function camGpsTx(){const c=combinar(15000);const e=$('#camGps');if(!e)return;e.textContent=c?'GPS ±'+Math.round(c.acc)+' m':'GPS aguardando…';e.style.color=!c?'#C9974F':c.acc<=10?'#5ee08a':c.acc<=25?'#C9974F':'#ff6b6b'}
 /* sensor de inclinação: usado para girar a foto quando o celular está deitado (mesmo com a rotação da tela travada) */
 async function ligarOrientacao(){if(!G.oriL){G.oriL=1;addEventListener('deviceorientation',onOri);if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',onOri)}if(G.oriOn)return true;try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return false}G.oriOn=true;return true}catch(e){return false}}
-function rotAuto(vw,vh){
- const telaDeitada=innerWidth>innerHeight;
- if(telaDeitada){ if(vh>vw){const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;return a===90?-90:90} return 0 }
- if(G.oriT&&Date.now()-G.oriT<3000){const b=G.beta,g=G.gamma;
-  if(Math.abs(g)>50&&Math.abs(b)<50)return g<0?-90:90;
-  if(b<-50)return 180}
- return 0}
+/* v15 — de que lado está o "para cima" no celular, pelo vetor da gravidade (não usa os ângulos crus, que se invertem com o celular deitado).
+   devolve a correção em graus (0 em pé, 90/-90 deitado, 180 ponta-cabeça) ou null se o sensor não respondeu */
+function upDisp(){if(!(G.oriT&&Date.now()-G.oriT<3000))return null;
+ const b=G.beta*Math.PI/180,g=G.gamma*Math.PI/180;const ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b);
+ if(Math.hypot(ux,uy)<0.4)return CAM.upLast!=null?CAM.upLast:null; /* apontando para o chão ou para o teto: mantém a última posição firme */
+ let r=Math.abs(uy)>=Math.abs(ux)?(uy>0?0:180):(ux<0?90:-90);
+ if(CAM.upLast!=null&&CAM.upLast!==r&&Math.abs(Math.abs(ux)-Math.abs(uy))<0.25)r=CAM.upLast; /* evita ficar trocando na diagonal */
+ CAM.upLast=r;return r}
+function angTela(){const a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:0);return ((a%360)+360)%360}
+function normRot(r){r=((r%360)+360)%360;return r===270?-90:r}
+function rotAuto(vw,vh){const d=upDisp();
+ if(d==null)return vh>vw?90:0; /* sem sensor: garante foto deitada */
+ return normRot(d-angTela())}
+/* a foto sai deitada? (regra da vistoria: nunca em retrato) */
+function camDeitada(){const v=$('#camVid');if(!v||!v.videoWidth)return true;const r=rotAtual();const W=v.videoWidth,H=v.videoHeight;const w=(r===90||r===-90)?H:W,h=(r===90||r===-90)?W:H;return w>=h}
+function camGuia(){const ok=camDeitada();const av=$('#camAviso');if(av){av.classList.toggle('on',!ok);if(!ok)av.textContent='Vire o celular de lado: a foto precisa sair deitada'}
+ const bt=$('#camBtn');if(bt)bt.classList.toggle('off',!ok);
+ const d=CAM.rotMan!=null?CAM.rotMan:(upDisp()!=null?normRot(upDisp()-angTela()):null);const giro=d==null?0:-d;
+ const c=$('#camCima');if(c){c.style.display=d==null?'none':'';c.style.transform='translateX(-50%) rotate('+giro+'deg)'}
+ const th=$('#camThumb');if(th)th.style.transform='rotate('+giro+'deg)'}
 function rotAtual(){const v=$('#camVid');return CAM.rotMan!=null?CAM.rotMan:rotAuto(v.videoWidth,v.videoHeight)}
 function camRotTx(){const e=$('#camRot');if(!e)return;const r=rotAtual();e.textContent=(CAM.rotMan!=null?'Manual: ':'Auto: ')+(r===0?'em pé':r===180?'de ponta-cabeça':'deitada');}
 async function camAbrir(){
  if(!G.last)gpsStart();
- $('#camLeg').textContent=fotoLeg||'';CAM.n=0;CAM.lote=[];CAM.rotMan=null;ligarOrientacao();$('#camN').textContent='0 fotos';CAM.zAtivo=false;
+ $('#camLeg').textContent=fotoLeg||'';CAM.n=0;CAM.lote=[];CAM.rotMan=null;ligarOrientacao();$('#camN').textContent='0';CAM.upLast=null;CAM.ultId=null;{const th=$('#camThumb');th.classList.add('vazio');th.style.backgroundImage='';$('#camMais').classList.remove('on')}CAM.zAtivo=false;
  $('#camUI').classList.add('on');busy(1,'Abrindo a câmera…');
  try{let pref=null;try{pref=localStorage.getItem('vr_lente')}catch(e){}
   await camIniciar(null);await camLista();
   const alvo=CAM.devs.find(d=>d.rot===pref);if(alvo&&alvo.id!==CAM.dev)await camIniciar(alvo.id);
-  camBotoes();camGpsTx();clearInterval(CAM.tm);CAM.tm=setInterval(()=>{camGpsTx();camRotTx()},500);
+  camBotoes();camGpsTx();clearInterval(CAM.tm);CAM.tm=setInterval(()=>{camGpsTx();camRotTx()},500);clearInterval(CAM.tg);CAM.tg=setInterval(camGuia,200);camGuia();
  }catch(e){camFechar(true);toast('Não deu para abrir a câmera do app ('+(e.name==='NotAllowedError'?'permissão negada':e.message||e.name)+'). Abrindo a câmera do celular.');pedirFoto(fotoRef,fotoLeg,false,true)}
  finally{busy(0)}
 }
-function camFechar(semRender){clearInterval(CAM.tm);camPararTracks();$('#camVid').srcObject=null;$('#camUI').classList.remove('on');
+function camFechar(semRender){clearInterval(CAM.tm);clearInterval(CAM.tg);camPararTracks();$('#camVid').srcObject=null;$('#camUI').classList.remove('on');
  if(!semRender&&CAM.n){renderParada();atualizaGal();const L=CAM.lote.filter(f=>!f.gal&&BLOBS.get(f.id));CAM.lote=[];
   if(L.length){const F=L.map(f=>new File([BLOBS.get(f.id)],nomeGal(f),{type:'image/jpeg',lastModified:f.ts}));salvarGaleria(L,F)}}}
+function camPisca(){const fl=$('#camFlash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+ if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){CAM.ac=CAM.ac||new AC();const o=CAM.ac.createOscillator(),g=CAM.ac.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(.08,CAM.ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,CAM.ac.currentTime+.06);o.connect(g);g.connect(CAM.ac.destination);o.start();o.stop(CAM.ac.currentTime+.07)}}catch(e){}}
+/* a foto "encolhe" da tela para a miniatura do canto inferior esquerdo */
+function camVoar(cv){try{const mini=document.createElement('canvas');const k=320/Math.max(cv.width,cv.height);mini.width=Math.round(cv.width*k);mini.height=Math.round(cv.height*k);mini.getContext('2d').drawImage(cv,0,0,mini.width,mini.height);const u=mini.toDataURL('image/jpeg',.7);
+ const v=$('#camVid').getBoundingClientRect(),t=$('#camThumb').getBoundingClientRect(),e=$('#camVoa');
+ e.style.transition='none';e.style.backgroundImage='url('+u+')';e.style.left=v.left+'px';e.style.top=v.top+'px';e.style.width=v.width+'px';e.style.height=v.height+'px';e.style.opacity='1';e.style.display='block';void e.offsetWidth;e.style.transition='';
+ e.style.left=t.left+'px';e.style.top=t.top+'px';e.style.width=t.width+'px';e.style.height=t.height+'px';e.style.opacity='.9';
+ clearTimeout(CAM.tv);CAM.tv=setTimeout(()=>{e.style.display='none';const th=$('#camThumb');th.style.backgroundImage='url('+u+')';th.classList.remove('vazio')},470)}catch(e){}}
 async function camDisparo(){const vid=$('#camVid');if(!CAM.st||!vid.videoWidth){toast('A câmera ainda está abrindo');return}
+ if(CAM.ocup)return;
+ if(!camDeitada()){toast('Vire o celular de lado: a foto precisa sair deitada');return}
+ CAM.ocup=true;try{
  const W=vid.videoWidth,H=vid.videoHeight;const rot=rotAtual();const cv=document.createElement('canvas');const deit=rot===90||rot===-90;cv.width=deit?H:W;cv.height=deit?W:H;
  const cx=cv.getContext('2d');cx.translate(cv.width/2,cv.height/2);cx.rotate(rot*Math.PI/180);cx.drawImage(vid,-W/2,-H/2,W,H);
- const fl=$('#camFlash');fl.style.transition='none';fl.style.opacity='.85';requestAnimationFrame(()=>{fl.style.transition='opacity .3s';fl.style.opacity='0'});
- if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+ camPisca();camVoar(cv);
  const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.95));if(!b){toast('Falha ao capturar');return}
  const f=new File([b],'camera.jpg',{type:'image/jpeg',lastModified:Date.now()});
  fotoHead=G.head;await receberFotos([f],true);
+ }finally{CAM.ocup=false}
 }
 /* backup: salvar as fotos na galeria do celular (iPhone: folha de compartilhar → Salvar imagens; Android: download → Galeria) */
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1104,6 +1148,7 @@ async function hidratar(){for(const im of $$('img[data-f]')){if(!im.src||im.src=
 function renderHdr(){
  $('#hTit').textContent=cur?stopNome(cur):'Vistoria RAE';
  $('#hSub').textContent='OS '+S.os.num;
+ {const pp=$('#pctPill'),tot=S.route?S.route.length:0;if(pp){pp.hidden=!tot;if(tot){const ok=S.route.filter(feito).length;pp.querySelector('span').textContent=Math.round(ok/tot*100)+'%';pp.title=ok+' de '+tot+' paradas concluídas'}}}
  const p=$('#gpsPill'),c=combinar(15000);p.className='pill '+(G.err?'bad':!c?'':c.acc<=10?'ok':c.acc<=25?'warn':'bad');
  if(!c){p.className='pill warn';p.querySelector('span').textContent='GPS desligado';return}
  p.querySelector('span').textContent='±'+Math.round(c.acc)+' m';
@@ -1152,7 +1197,7 @@ function heroHTML(px,ok,tot){const pr=previsao();const pct=Math.round(ok/tot*100
  const mod=px&&px.mod?modNome(px.mod):'';const cond=px?PLANTA[px.c].nome:'';
  return '<div class="hero"><div class="herotop"><svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" class="rb"/><circle cx="32" cy="32" r="26" class="rf" stroke-dasharray="'+(C*pct/100)+' '+C+'"/><text x="32" y="37" text-anchor="middle">'+pct+'%</text></svg>'+
   '<div class="herotx"><div class="sm herok">'+(px?(ok?'Próxima parada':'Primeira parada'):'Roteiro concluído')+'</div><div class="heron">'+(px?esc(stopNome(px)):'Tudo feito')+'</div><div class="sm herom">'+esc(px&&px.t==='ch'?'Fotos gerais e verificações':[cond,mod].filter(Boolean).join(' · '))+'</div></div></div>'+
-  '<div class="herocrono"><span>⏱ Tempo de vistoria</span><b class="cronoVal">'+(cronoTx()||'00:00:00')+'</b><small>'+(S.crono&&S.crono.ini?'início '+fmtHM(S.crono.ini)+(S.crono.fim?' · término '+fmtHM(S.crono.fim):''):'começa sozinho ao abrir a primeira parada')+'</small></div>'+'<div class="herostats"><div><b>'+ok+'/'+tot+'</b><span>paradas</span></div><div><b>'+(px?(pr.min>=60?Math.floor(pr.min/60)+'h'+pad2(pr.min%60):pr.min+' min'):'—')+'</b><span>restante</span></div><div><b>'+(px?pad2(pr.fim.getHours())+':'+pad2(pr.fim.getMinutes()):'—')+'</b><span>término previsto</span></div></div>'+
+  '<div class="herocrono"><span>⏱ Tempo de vistoria</span><b class="cronoVal">'+(cronoTx()||'00:00:00')+'</b><small>'+(S.crono&&S.crono.ini?'início '+fmtHM(S.crono.ini)+(S.crono.fim?' · término '+fmtHM(S.crono.fim)+(S.crono.auto?' (parou por inatividade)':''):''):'começa sozinho ao abrir a primeira parada')+'</small></div>'+'<div class="herostats"><div><b>'+ok+'/'+tot+'</b><span>paradas</span></div><div><b>'+(px?(pr.min>=60?Math.floor(pr.min/60)+'h'+pad2(pr.min%60):pr.min+' min'):'—')+'</b><span>restante</span></div><div><b>'+(px?pad2(pr.fim.getHours())+':'+pad2(pr.fim.getMinutes()):'—')+'</b><span>término previsto</span></div></div>'+
   '<button class="btn p full herobtn" data-act="'+(px?'ir':'irRel')+'" data-id="'+esc(px?px.id:'')+'">'+(px?(ok?'Continuar':'Começar')+' →':'Ver relatório →')+'</button></div>'}
 function renderRoteiro(){
  {const cs=[...new Set(S.route.map(x=>x.c))];if(cs.length&&!cs.includes(mapC))mapC=cs[0]}
@@ -1372,7 +1417,10 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='atualizarApp'){busy(1,'Atualizando o app…');atualizarApp()}
  else if(a==='acompCopia'){const o=S.route.filter(x=>x.t==='ch'&&x.id!==t.dataset.sid).map(x=>S.res[x.id]&&S.res[x.id].acomp).find(x=>x&&x.nome);if(o){R(t.dataset.sid).acomp={...o};save();renderParada();toast('Dados copiados')}}
  else if(a==='avancado'){document.body.classList.toggle('avanc');t.textContent=document.body.classList.contains('avanc')?'Esconder ajustes avançados':'Mostrar ajustes avançados (PLS e sorteio)'}
- else if(a==='cronoZerar'){if(!(await confirmar('Zerar o cronômetro?','O tempo volta para zero e recomeça sozinho na próxima parada que você abrir.','Zerar')))return;S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
+ else if(a==='cronoZerar'){const C=S.crono||{};
+  if(C.ini&&!C.fim){if(!(await confirmar('Encerrar a vistoria?','O cronômetro para agora. Se precisar, toque nele de novo para retomar.','Encerrar')))return;C.man=true;C.auto=false;C.fim=Date.now();save();renderAll();tickCrono();toast('Vistoria encerrada: cronômetro parado');return}
+  if(C.ini&&C.fim){if(await confirmar('Retomar o cronômetro?','Ele volta a contar a partir do início desta vistoria'+(C.auto?' (tinha parado sozinho por 2 h sem atividade).':'.'),'Retomar')){C.pausa=(C.pausa||0)+Math.max(0,Date.now()-C.fim);C.man=false;C.auto=false;C.fim=null;S.upd=Date.now();const r=cur&&S.res[cur.id];if(r)r.t0=r.t0||Date.now();C.retomado=Date.now();save();renderAll();tickCrono();toast('Cronômetro retomado');return}}
+  if(!(await confirmar('Zerar o cronômetro?','O tempo volta para zero e recomeça sozinho na próxima parada que você abrir.','Zerar')))return;S.crono={v:2,arm:Date.now(),ini:null,fim:null};save();renderAll();tickCrono();toast('Cronômetro zerado')}
  else if(a==='force'){const u=S.units[t.dataset.id];u.force=u.force===''?'in':u.force==='in'?'out':'';amostrar();save();if($('#v-parada').classList.contains('on'))renderParada();else renderRoteiro()}
  else if(a==='nav'){const i=S.route.findIndex(x=>x.id===cur.id)+(+t.dataset.d);if(S.route[i])ir(S.route[i].id)}
  else if(a==='concluir'){const r=R(cur.id);r.t1=Date.now();if(cur.t==='u'||cur.t==='b'||cur.t==='ch'||cur.t==='c'||cur.t==='in')S.bkN=(S.bkN||0)+1;if(!r.t0)r.t0=r.t1;if((cur.t==='u'||cur.t==='b'||cur.t==='in')&&!r.st)r.st='vistoriada';save();const i=S.route.findIndex(x=>x.id===cur.id);const nx=S.route.slice(i+1).find(x=>!feito(x))||S.route[i+1];if(nx){ir(nx.id);toast('Salvo. Próxima: '+stopNome(nx))}else{toast('Roteiro concluído');location.hash='#rel'}}
@@ -1382,13 +1430,16 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-ac
  else if(a==='camDisparo')camDisparo();
  else if(a==='camGirar'){const seq=[null,90,-90,0,180];const i=seq.indexOf(CAM.rotMan==null?null:CAM.rotMan);CAM.rotMan=seq[(i+1)%seq.length];camRotTx();toast(CAM.rotMan==null?'Orientação automática':'Orientação fixa: '+(CAM.rotMan===0?'em pé':CAM.rotMan===180?'ponta-cabeça':'deitada '+(CAM.rotMan>0?'(direita)':'(esquerda)')))}
  else if(a==='camFechar')camFechar();
+ else if(a==='camMais'){$('#camMais').classList.toggle('on')}
+ else if(a==='camVerUltima'){if(CAM.ultId&&S.fotos.some(f=>f.id===CAM.ultId))verFoto(CAM.ultId);else toast('Ainda não há foto nesta sequência')}
  else if(a==='camNativa'){camFechar(true);if(CAM.n)renderParada();pedirFoto(fotoRef,fotoLeg,false,true)}
  else if(a==='camLente'){CAM.zAtivo=false;try{await camIniciar(t.dataset.id);const d=CAM.devs.find(x=>x.id===t.dataset.id);try{localStorage.setItem('vr_lente',d?d.rot:'')}catch(e){}}catch(e){toast('Lente indisponível: '+(e.message||e.name))}camBotoes()}
  else if(a==='camZoom'){const tr=CAM.st&&CAM.st.getVideoTracks()[0];if(!tr||!CAM.zoom)return;CAM.zAtivo=!CAM.zAtivo;try{await tr.applyConstraints({advanced:[{zoom:CAM.zAtivo?CAM.zoom.min:1}]})}catch(e){toast('Este celular não deixou mudar o zoom')}camBotoes()}
  else if(a==='verf')verFoto(t.dataset.id);
  else if(a==='visFechar'){$('#visor').classList.remove('on');$('#visImg').src=''}
  else if(a==='visApagar'){if(!visId)return;if(!(await confirmar('Apagar esta foto?','Ela sai do app. Se já foi salva na galeria do celular, a cópia de lá continua.','Apagar foto',true)))return;
-  const id=visId;visId=null;$('#visor').classList.remove('on');$('#visImg').src='';await apagarFoto(id)}
+  const id=visId;visId=null;$('#visor').classList.remove('on');$('#visImg').src='';await apagarFoto(id);
+  if($('#camUI').classList.contains('on')){CAM.lote=CAM.lote.filter(f=>f.id!==id);CAM.n=CAM.lote.length;$('#camN').textContent=CAM.n;const u=CAM.lote.length?CAM.lote[CAM.lote.length-1]:null;CAM.ultId=u?u.id:null;const th=$('#camThumb');th.classList.toggle('vazio',!u);th.style.backgroundImage='';if(u){const x=await thumb(u.id);if(x)th.style.backgroundImage='url('+x+')'}}}
  else if(a==='visSalvar'){const f=S.fotos.find(x=>x.id===visId);if(f){await salvarGaleria([f]);verFoto(f.id)}}
  else if(a==='galPend'){const L=pendGal();await salvarGaleria(L.slice(0,30));if(L.length>30)toast('Salvas 30. Toque em Salvar de novo para as próximas.')}
  else if(a==='fotosAbrir'){renderFotos();$('#fotosUI').classList.add('on')}
